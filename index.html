@@ -20,6 +20,8 @@ button:disabled{opacity:.3;cursor:default}
 :focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:4px 16px}
 .top>button{min-height:44px;font-weight:600}
+#status{font-weight:700;text-align:center;padding:0 8px}
+[hidden]{display:none!important}
 .next{display:flex;align-items:center;gap:6px;color:#555}
 .next button{width:44px;height:44px;border-radius:12px;font-weight:800;font-size:22px;border:2px solid transparent}
 .next button[aria-pressed=true]{border-color:currentColor}
@@ -42,7 +44,7 @@ canvas{display:block;width:100%;height:100%}
 .pair button{min-height:44px;border-radius:12px;background:#f0f0f0;font-size:15px;font-weight:600}
 .send{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:0;background:#fff;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
 .send button{width:100%;min-height:52px;border-radius:14px;background:#111;color:#fff;font-weight:700}
-.send #copy{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
+.send #send{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
 #msg{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));margin:auto;max-width:440px;background:#111;color:#fff;border-radius:12px;padding:12px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #msg.on{opacity:1}
 </style>
@@ -51,6 +53,7 @@ canvas{display:block;width:100%;height:100%}
 <main>
   <div class="top">
     <button id="undo">Undo</button>
+    <div id="status" role="status" hidden></div>
     <div class="next"><span>Next</span><button id="nx" aria-label="Next is X">X</button><button id="no" aria-label="Next is O">O</button></div>
     <button id="new">New game</button>
   </div>
@@ -58,7 +61,7 @@ canvas{display:block;width:100%;height:100%}
     <canvas id="c" width="1206" height="1365" aria-hidden="true"></canvas>
     <div class="cells" id="cells"></div>
   </div>
-  <div class="send"><button id="send">Send move</button><button id="copy">Copy game link</button></div>
+  <div class="send"><button id="main">New game link</button><button id="send">Send move</button></div>
   <div class="panel">
     <div class="row" id="rx"></div>
     <div class="row" id="ro"></div>
@@ -83,6 +86,8 @@ const SWATCHES = [['Black','#111111'],['Red','#e5342b'],['Orange','#f5821f'],['Y
 // ---- State: the board, whose turn it is, and the settings. Kept between visits.
 let s = {cells: '---------', next: 'x', x: '#52782e', o: '#e5342b', win: true};
 let past = [];
+let live = null; // {id, db, game, role, online, mine} while a live game is open; s is then a copy of it.
+let solo = null; // The board from before the live game, put back on leaving.
 const okCells = v => /^[xo-]{9}$/.test(v), okHex = v => /^#[0-9a-f]{6}$/.test(v);
 try {
   const old = JSON.parse(localStorage.getItem('tictactoe'));
@@ -92,7 +97,7 @@ try {
 function set(change, undoable) {
   if (undoable) past.push({cells: s.cells, next: s.next});
   s = {...s, ...change};
-  try { localStorage.setItem('tictactoe', JSON.stringify(s)); } catch {}
+  if (!live) try { localStorage.setItem('tictactoe', JSON.stringify(s)); } catch {}
   draw();
 }
 
@@ -143,6 +148,34 @@ function draw() {
   }
   $('win').checked = s.win;
   $('undo').disabled = !past.length;
+  controls();
+}
+const over = cells => !cells.includes('-') || LINES.some(([a, b, c]) => cells[a] !== '-' && cells[a] === cells[b] && cells[a] === cells[c]);
+
+/// Shows the buttons that fit: a board you pass around, or a live game.
+function controls() {
+  const g = live?.game, done = g && over(g.cells);
+  document.querySelector('.next').hidden = $('undo').hidden = $('open').hidden = $('paste').hidden = !!live;
+  document.querySelector('.pair').style.gridTemplateColumns = live ? '1fr' : '';
+  $('status').hidden = !live;
+  $('new').textContent = live ? 'Leave' : 'New game';
+  $('main').textContent = !live ? 'New game link' : done && live.role ? 'Rematch' : 'Share game link';
+  $('main').disabled = !!live && !g;
+  $('send').hidden = !!live;
+  document.querySelector('.send').style.gridTemplateColumns = live ? '1fr' : '';
+  for (const m of ['x', 'o']) $('r' + m).hidden = !!live && live.role !== m;
+  let text = '';
+  if (live) {
+    const w = winners()[0], role = live.role;
+    if (!g) text = 'Opening game…';
+    else if (!live.online) text = 'Reconnecting…';
+    else if (w) text = !role ? `${s.cells[w[0]].toUpperCase()} wins!` : s.cells[w[0]] === role ? 'You win!' : 'You lose';
+    else if (done) text = "It's a tie!";
+    else if (!role) text = `Watching: ${g.next.toUpperCase()}'s turn`;
+    else text = g.next === role ? `Your turn: ${role.toUpperCase()}` : `Waiting for ${g.next.toUpperCase()}`;
+    $('status').textContent = text;
+  }
+  document.title = text ? `${text} | Tic Tac Toe` : 'Tic Tac Toe';
 }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -151,6 +184,7 @@ const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).j
 for (let i = 0; i < 9; i++) {
   const b = document.createElement('button');
   b.onclick = () => {
+    if (live) return playLive(i);
     const had = s.cells[i], put = had === '-' ? s.next : '-';
     // Placing a mark passes the turn; taking one off gives that turn back.
     const next = had === '-' ? (s.next === 'x' ? 'o' : 'x') : had;
@@ -163,13 +197,18 @@ for (const m of ['x', 'o']) {
   row.innerHTML = `<b aria-hidden="true">${M}</b>` + SWATCHES.map(([n, c]) =>
     `<button class="sw" data-c="${c}" aria-label="${n} for ${M}" style="--c:${c}"><i></i></button>`).join('') +
     `<label class="wheel"><i></i><input type="color" aria-label="Custom color for ${M}"></label>`;
-  row.querySelectorAll('.sw').forEach(b => b.onclick = () => set({[m]: b.dataset.c}));
+  row.querySelectorAll('.sw').forEach(b => b.onclick = () => color(m, b.dataset.c));
   row.querySelector('input').oninput = e => set({[m]: e.target.value.toLowerCase()});
+  row.querySelector('input').onchange = e => color(m, e.target.value.toLowerCase());
   $('n' + m).onclick = () => set({next: m});
+}
+function color(m, c) {
+  set({[m]: c});
+  if (live?.game) live.db.patch(live.id, {[m]: c}).catch(() => say("Couldn't change the color. Try again."));
 }
 $('win').onchange = e => set({win: e.target.checked});
 $('undo').onclick = () => { const p = past.pop(); if (p) set(p); };
-$('new').onclick = () => set({cells: '---------', next: 'x'}, true);
+$('new').onclick = () => live ? leave() : set({cells: '---------', next: 'x'}, true);
 
 let timer;
 function say(text) {
@@ -180,6 +219,7 @@ function say(text) {
 }
 
 // ---- Sending: the photo, plus a link that opens this exact board.
+const page = () => location.origin + location.pathname;
 const link = () => location.origin + location.pathname + `#${s.cells}.${s.next}.${s.x.slice(1)}.${s.o.slice(1)}`;
 function photo() {
   const bytes = atob($('c').toDataURL('image/png').split(',')[1]);
@@ -206,8 +246,6 @@ async function copy(text) {
   try { await navigator.clipboard.writeText(text); say('Game link copied. Paste it in a text to your friend.'); }
   catch { prompt('Copy this link and send it:', text); }
 }
-// The link holds the board as it is now, so it's copied again after each move.
-$('copy').onclick = () => copy(link());
 $('save').onclick = () => {
   const files = [photo()];
   // Phones: the share sheet has Save Image. Computers: a normal download.
@@ -217,13 +255,16 @@ $('save').onclick = () => {
 
 // ---- Loading a friend's move from the link, or from the photo itself.
 function loadLink(text) {
+  const g = /#g=([A-Za-z0-9]{20,40})/.exec(text);
+  if (g) { join(g[1]); return true; }
   const m = /#([xo-]{9})\.([xo])\.([0-9a-f]{6})\.([0-9a-f]{6})/i.exec(text);
   if (!m) return false;
+  leave();
   set({cells: m[1], next: m[2], x: '#' + m[3].toLowerCase(), o: '#' + m[4].toLowerCase()}, true);
   return true;
 }
 function openHash() {
-  if (loadLink(location.hash)) history.replaceState(null, '', location.pathname);
+  if (loadLink(location.hash) && !live) history.replaceState(null, '', location.pathname);
 }
 addEventListener('hashchange', openHash);
 
@@ -291,9 +332,90 @@ $('paste').onclick = async () => {
   } catch { say("Couldn't paste. Use Open photo instead."); }
 };
 addEventListener('paste', e => {
+  if (live) return;
   const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/'));
   if (f) loadPhoto(f); else if (loadLink(e.clipboardData.getData('text'))) say('Board loaded.');
 });
+
+// ---- Live games: one link, and both boards update as you play.
+function randomId() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let id = '';
+  while (id.length < 24) for (const n of crypto.getRandomValues(new Uint8Array(32))) if (n < letters.length * 4 && id.length < 24) id += letters[n % letters.length];
+  return id;
+}
+// Which player this browser is. It's how reopening the link gives you your side back.
+let me = null;
+try { me = localStorage.getItem('tictactoe-me'); } catch {}
+if (!me) { me = randomId(); try { localStorage.setItem('tictactoe-me', me); } catch {} }
+const starter = round => round % 2 ? 'x' : 'o';
+// The side stays open until someone else plays on it, so a link preview can't take it.
+const roleIn = g => g.px === me ? 'x' : g.po === me ? 'o' : !g.po ? 'o' : null;
+
+function leave() {
+  if (!live) return;
+  live.stop.forEach(f => f());
+  live = null;
+  past = [];
+  s = {...solo, win: s.win};
+  history.replaceState(null, '', location.pathname);
+  set({});
+}
+/// Opens a live game. `game` is passed only by the person starting it.
+async function join(id, game) {
+  if (live?.id === id) return;
+  leave();
+  solo = {...s};
+  const mine = live = {id, game: null, role: null, online: true, stop: []};
+  history.replaceState(null, '', '#g=' + id);
+  s = {...s, cells: '---------'};
+  draw();
+  const gone = text => { if (live === mine) { leave(); say(text); } };
+  try {
+    const db = mine.db = await import('./live.js');
+    if (live !== mine) return;
+    if (game) db.create(id, game).catch(() => gone("Couldn't start the game. Try again."));
+    mine.stop.push(db.watch(id, g => {
+      if (live !== mine) return;
+      if (!g) return gone("That game wasn't found. Ask for a new link.");
+      if (!okCells(g.cells) || !/^[xo]$/.test(g.next)) return gone("That game can't be opened.");
+      mine.game = g;
+      mine.role = roleIn(g);
+      set({cells: g.cells, next: g.next, x: okHex(g.x) ? g.x : s.x, o: okHex(g.o) ? g.o : s.o});
+    }, () => gone("That game can't be opened.")));
+    // A fresh page starts out offline for a moment, so only a lost connection counts.
+    let was = false;
+    mine.stop.push(db.online(on => { if (on) was = true; mine.online = on || !was; if (live === mine) draw(); }));
+  } catch { gone("Couldn't connect. Check your internet and try again."); }
+}
+function playLive(i) {
+  const {game: g, role, id, db} = live;
+  if (!g || over(g.cells) || g.cells[i] !== '-') return;
+  if (!role) return say('This game already has two players.');
+  if (g.next !== role) return say(`It's ${g.next.toUpperCase()}'s turn.`);
+  db.change(id, now => {
+    if (now.n !== g.n || roleIn(now) !== role || now.next !== role || now.cells[i] !== '-' || over(now.cells)) return;
+    return {...now, ['p' + role]: me, next: role === 'x' ? 'o' : 'x', cells: now.cells.slice(0, i) + role + now.cells.slice(i + 1)};
+  }).catch(() => say("That move didn't send. Try again."));
+}
+function shareGame(id) {
+  const url = page() + '#g=' + id;
+  if (matchMedia('(pointer: coarse)').matches && navigator.share) share({text: 'Tic tac toe? ' + url});
+  else copy(url);
+}
+$('main').onclick = () => {
+  if (!live) {
+    const id = randomId();
+    join(id, {cells: '---------', next: 'x', x: s.x, o: s.o, px: me, n: 1});
+    return shareGame(id);
+  }
+  const g = live.game;
+  if (!g || !over(g.cells) || !live.role) return shareGame(live.id);
+  live.db.change(live.id, now => {
+    if (now.n !== g.n || !over(now.cells)) return;
+    return {...now, cells: '---------', n: now.n + 1, next: starter(now.n + 1)};
+  }).catch(() => say("Couldn't start the rematch. Try again."));
+};
 
 openHash();
 draw();
