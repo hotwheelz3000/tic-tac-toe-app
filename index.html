@@ -68,6 +68,7 @@ canvas{display:block;width:100%;height:100%}
     <label class="line">Line through three in a row <input type="checkbox" id="win"></label>
     <div class="pair">
       <button id="save">Save photo</button>
+      <button id="side" hidden></button>
       <button id="open">Open photo</button>
       <button id="paste">Paste board</button>
     </div>
@@ -86,7 +87,8 @@ const SWATCHES = [['Black','#111111'],['Red','#e5342b'],['Orange','#f5821f'],['Y
 // ---- State: the board, whose turn it is, and the settings. Kept between visits.
 let s = {cells: '---------', next: 'x', x: '#52782e', o: '#e5342b', win: true};
 let past = [];
-let live = null; // {id, db, game, role, online, mine} while a live game is open; s is then a copy of it.
+let live = null; // {id, db, game, role, online, pick, sending…} while a live game is open; s is then a copy of it.
+let picking = false; // Choosing X or O for a new live game.
 let solo = null; // The board from before the live game, put back on leaving.
 const okCells = v => /^[xo-]{9}$/.test(v), okHex = v => /^#[0-9a-f]{6}$/.test(v);
 try {
@@ -157,26 +159,38 @@ const over = cells => !cells.includes('-') || LINES.some(([a, b, c]) => cells[a]
 function controls() {
   const g = live?.game, done = g && over(g.cells);
   document.querySelector('.next').hidden = $('undo').hidden = $('open').hidden = $('paste').hidden = !!live;
-  document.querySelector('.pair').style.gridTemplateColumns = live ? '1fr' : '';
+  document.querySelector('.pair').style.gridTemplateColumns = live ? '1fr 1fr' : '';
   $('status').hidden = !live;
   $('new').textContent = live ? 'Leave' : 'New game';
-  $('main').textContent = !live ? 'New game link' : done && live.role ? 'Rematch' : 'Share game link';
+  $('main').textContent = !live ? 'New game link' : live.stuck ? 'Try again' : done ? 'Rematch' : 'Share game link';
   $('main').disabled = !!live && !g;
   $('send').hidden = !!live;
   document.querySelector('.send').style.gridTemplateColumns = live ? '1fr' : '';
   for (const m of ['x', 'o']) $('r' + m).hidden = !!live && live.role !== m;
+  $('side').hidden = !live;
+  if (live) $('side').textContent = `You're ${live.role.toUpperCase()}. Switch to ${other(live.role).toUpperCase()}`;
   let text = '';
   if (live) {
     const w = winners()[0], role = live.role;
     if (!g) text = 'Opening game…';
+    else if (live.stuck) text = "Your move hasn't sent yet";
+    else if (live.sending) text = 'Sending…';
     else if (!live.online) text = 'Reconnecting…';
+    else if (live.starting) text = 'Starting game…';
     else if (live.pick != null) text = 'Share to lock it in';
-    else if (w) text = !role ? `${s.cells[w[0]].toUpperCase()} wins!` : s.cells[w[0]] === role ? 'You win!' : 'You lose';
+    else if (w) text = s.cells[w[0]] === role ? 'You win!' : 'You lose';
     else if (done) text = "It's a tie!";
-    else if (!role) text = `Watching: ${g.next.toUpperCase()}'s turn`;
     else text = g.next === role ? `Your turn: ${role.toUpperCase()}` : `Waiting for ${g.next.toUpperCase()}`;
     $('status').textContent = text;
   }
+  if (picking) {
+    $('status').hidden = false;
+    $('status').textContent = 'Play as X or O?';
+    document.querySelector('.next').hidden = $('undo').hidden = true;
+    $('new').textContent = 'Cancel';
+    $('main').textContent = 'Play as X';
+    $('send').textContent = 'Play as O';
+  } else $('send').textContent = 'Send move';
   document.title = text ? `${text} | Tic Tac Toe` : 'Tic Tac Toe';
 }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -186,6 +200,7 @@ const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).j
 for (let i = 0; i < 9; i++) {
   const b = document.createElement('button');
   b.onclick = () => {
+    if (picking) return say('Pick X or O first.');
     if (live) return playLive(i);
     const had = s.cells[i], put = had === '-' ? s.next : '-';
     // Placing a mark passes the turn; taking one off gives that turn back.
@@ -206,11 +221,11 @@ for (const m of ['x', 'o']) {
 }
 function color(m, c) {
   set({[m]: c});
-  if (live?.game) live.db.patch(live.id, {[m]: c}).catch(() => say("Couldn't change the color. Try again."));
+  if (live?.game && live.db) live.db.patch(live.id, {[m]: c}).catch(() => say("Couldn't change the color. Try again."));
 }
 $('win').onchange = e => set({win: e.target.checked});
 $('undo').onclick = () => { const p = past.pop(); if (p) set(p); };
-$('new').onclick = () => live ? leave() : set({cells: '---------', next: 'x'}, true);
+$('new').onclick = () => picking ? pick(false) : live ? leave() : set({cells: '---------', next: 'x'}, true);
 
 let timer;
 function say(text) {
@@ -237,6 +252,7 @@ async function share(data) {
   try { await navigator.share(data); } catch (e) { if (e.name !== 'AbortError') say("Sharing didn't work. Try again."); }
 }
 $('send').onclick = async () => {
+  if (picking) return startGame('o');
   const w = winners()[0];
   const line = w ? `${s.cells[w[0]].toUpperCase()} wins!` : s.cells.includes('-') ? `Your move (${s.next.toUpperCase()}):` : "It's a tie!";
   const text = `${line} ${link()}`, files = [photo()];
@@ -257,8 +273,8 @@ $('save').onclick = () => {
 
 // ---- Loading a friend's move from the link, or from the photo itself.
 function loadLink(text) {
-  const g = /#g=([A-Za-z0-9]{20,40})/.exec(text);
-  if (g) { join(g[1]); return true; }
+  const g = /#g=([A-Za-z0-9]{20,40})(?:\.([xo]))?/.exec(text);
+  if (g) { join(g[1], g[2]); return true; }
   const m = /#([xo-]{9})\.([xo])\.([0-9a-f]{6})\.([0-9a-f]{6})/i.exec(text);
   if (!m) return false;
   leave();
@@ -346,13 +362,31 @@ function randomId() {
   while (id.length < 24) for (const n of crypto.getRandomValues(new Uint8Array(32))) if (n < letters.length * 4 && id.length < 24) id += letters[n % letters.length];
   return id;
 }
-// Which player this browser is. It's how reopening the link gives you your side back.
-let me = null;
-try { me = localStorage.getItem('tictactoe-me'); } catch {}
-if (!me) { me = randomId(); try { localStorage.setItem('tictactoe-me', me); } catch {} }
 const starter = round => round % 2 ? 'x' : 'o';
-// The side stays open until someone else plays on it, so a link preview can't take it.
-const roleIn = g => g.px === me ? 'x' : g.po === me ? 'o' : !g.po ? 'o' : null;
+const other = m => m === 'x' ? 'o' : 'x';
+function stored(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+
+// Your side comes from the link: what X sends opens as O, and what O sends opens as X.
+// It's also remembered here, so opening your own link on this browser keeps you on your side.
+const SIDES = 'tictactoe-sides';
+const sideOf = id => (stored(SIDES) || []).find(e => e[0] === id)?.[1];
+function keepSide(id, side) {
+  store(SIDES, [[id, side], ...(stored(SIDES) || []).filter(e => e[0] !== id)].slice(0, 50));
+}
+// The address bar holds the friend's link too, so copying it from there works.
+const gameHash = () => `#g=${live.id}.${other(live.role)}`;
+function takeSide(side) {
+  live.role = side;
+  keepSide(live.id, side);
+  history.replaceState(null, '', gameHash());
+}
+$('side').onclick = () => {
+  if (live.sending) return say('Your move is still sending.');
+  live.pick = null;
+  takeSide(other(live.role));
+  if (live.game) set({cells: shown()}); else draw();
+};
 
 function leave() {
   if (!live) return;
@@ -364,40 +398,49 @@ function leave() {
   set({});
 }
 /// Opens a live game. `game` is passed only by the person starting it.
-async function join(id, game) {
+async function join(id, side, game) {
   if (live?.id === id) return;
+  picking = false;
   leave();
   solo = {...s};
-  const mine = live = {id, game: null, role: null, online: true, stop: []};
-  history.replaceState(null, '', '#g=' + id);
+  const mine = live = {id, game: null, role: 'o', online: true, pick: null, sending: false, stuck: false, starting: !!game, stop: []};
+  takeSide(game ? side : sideOf(id) || side || 'o');
   s = {...s, cells: '---------'};
   draw();
   const gone = text => { if (live === mine) { leave(); say(text); } };
   try {
-    const db = mine.db = await import('./live.js');
+    const db = mine.db = await import('./live.js?v=3');
     if (live !== mine) return;
-    if (game) db.create(id, game).catch(() => gone("Couldn't start the game. Try again."));
+    if (game) db.create(id, game).then(() => { mine.starting = false; if (live === mine) draw(); }, () => gone("Couldn't start the game. Try again."));
     mine.stop.push(db.watch(id, g => {
       if (live !== mine) return;
       if (!g) return gone("That game wasn't found. Ask for a new link.");
       if (!okCells(g.cells) || !/^[xo]$/.test(g.next)) return gone("That game can't be opened.");
+      const first = !mine.game;
       mine.game = g;
-      mine.role = roleIn(g);
-      if (mine.pick != null && (g.next !== mine.role || g.cells[mine.pick] !== '-' || over(g.cells))) mine.pick = null;
+      if (mine.pick != null && !canPlay(mine.pick)) mine.pick = null;
       set({cells: shown(), next: g.next, x: okHex(g.x) ? g.x : s.x, o: okHex(g.o) ? g.o : s.o});
+      // A move that was locked in when the page closed, but never made it, goes out now.
+      const left = first && stored(UNSENT);
+      if (left && left.id === id && left.n === g.n && left.side === mine.role && canPlay(left.i)) {
+        mine.pick = left.i;
+        set({cells: shown()});
+        lockIn();
+      }
     }, () => gone("That game can't be opened.")));
     // A fresh page starts out offline for a moment, so only a lost connection counts.
     let was = false;
     mine.stop.push(db.online(on => { if (on) was = true; mine.online = on || !was; if (live === mine) draw(); }));
   } catch { gone("Couldn't connect. Check your internet and try again."); }
 }
+const canPlay = i => live.game.next === live.role && live.game.cells[i] === '-' && !over(live.game.cells);
 function playLive(i) {
   const {game: g, role} = live;
-  if (!g || over(g.cells) || g.cells[i] !== '-') return;
-  if (!role) return say('This game already has two players.');
+  if (!g || live.sending || over(g.cells) || g.cells[i] !== '-') return;
   if (g.next !== role) return say(`It's ${g.next.toUpperCase()}'s turn.`);
   // Only picked for now: it can move until Share game link locks it in.
   live.pick = live.pick === i ? null : i;
+  live.stuck = false;
   set({cells: shown()});
 }
 /// The board with your picked square filled in, which only this phone can see.
@@ -405,27 +448,58 @@ function shown() {
   const {game: g, pick: i, role} = live;
   return i == null ? g.cells : g.cells.slice(0, i) + role + g.cells.slice(i + 1);
 }
-function lockIn() {
-  const {game: g, role, id, db, pick: i} = live;
-  db.change(id, now => {
-    if (now.n !== g.n || roleIn(now) !== role || now.next !== role || now.cells[i] !== '-' || over(now.cells)) return;
-    return {...now, ['p' + role]: me, next: role === 'x' ? 'o' : 'x', cells: now.cells.slice(0, i) + role + now.cells.slice(i + 1)};
-  }).catch(() => say("That move didn't send. Try again."));
+const UNSENT = 'tictactoe-unsent';
+/// Sends the picked move, and keeps at it until the database has it.
+async function lockIn() {
+  const mine = live, {game: g, role, id, db, pick: i} = mine;
+  mine.sending = true;
+  mine.stuck = false;
+  store(UNSENT, {id, n: g.n, side: role, i});
+  draw();
+  const slow = setTimeout(() => { mine.stuck = true; if (live === mine) draw(); }, 8000);
+  let sent = false;
+  for (let tries = 0; tries < 5 && !sent; tries++) {
+    try {
+      await db.change(id, now => {
+        if (now.n !== g.n || now.next !== role || now.cells[i] !== '-' || over(now.cells)) return;
+        return {...now, next: other(role), cells: now.cells.slice(0, i) + role + now.cells.slice(i + 1)};
+      });
+      sent = true;
+    } catch { await new Promise(done => setTimeout(done, 400)); } // Cut off partway. Sending twice is harmless.
+  }
+  clearTimeout(slow);
+  mine.sending = false;
+  mine.stuck = !sent && mine.pick != null;
+  if (sent) { store(UNSENT, null); mine.pick = null; }
+  if (live === mine) set({cells: shown()});
 }
-function shareGame(id) {
-  const url = page() + '#g=' + id;
+// Phones cut the connection while you're in Messages, so start a new one on the way back.
+const reconnect = () => { if (live?.db) live.db.reconnect(); };
+let hidden = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hidden = Date.now();
+  else if (Date.now() - hidden > 2000) reconnect();
+});
+addEventListener('online', reconnect);
+
+function shareGame() {
+  const url = page() + gameHash();
   if (matchMedia('(pointer: coarse)').matches && navigator.share) share({url});
   else copy(url);
 }
+function pick(on) { picking = on; draw(); }
+// Whoever starts picks a side, and the link they send opens as the other one. X goes first.
+function startGame(side) {
+  join(randomId(), side, {cells: '---------', next: 'x', x: s.x, o: s.o, n: 1});
+  shareGame();
+}
 $('main').onclick = () => {
-  if (!live) {
-    const id = randomId();
-    join(id, {cells: '---------', next: 'x', x: s.x, o: s.o, px: me, n: 1});
-    return shareGame(id);
-  }
+  if (picking) return startGame('x');
+  if (!live) return pick(true);
+  if (live.stuck) return live.sending ? (live.stuck = false, draw(), setTimeout(() => { if (live?.sending) { live.stuck = true; draw(); } }, 8000), reconnect()) : lockIn();
   const g = live.game;
-  if (live.pick != null) lockIn();
-  if (!g || !over(g.cells) || !live.role) return shareGame(live.id);
+  if (live.pick != null && !live.sending) lockIn();
+  if (!over(g.cells)) return shareGame();
   live.db.change(live.id, now => {
     if (now.n !== g.n || !over(now.cells)) return;
     return {...now, cells: '---------', n: now.n + 1, next: starter(now.n + 1)};
