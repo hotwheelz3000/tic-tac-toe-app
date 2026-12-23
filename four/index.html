@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Four in a Row</title>
+<meta name="description" content="Drop a piece, then text the game link to a friend.">
+<meta property="og:title" content="Four in a Row: your move">
+<meta property="og:image" content="https://hotwheelz3000.github.io/tic-tac-toe-app/four/preview.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:#111;font:17px/1.3 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+main{max-width:520px;margin:0 auto;padding:env(safe-area-inset-top) 0 16px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 16px}
+.top>button{min-height:44px;font-weight:600;justify-self:start}
+.top>#new{justify-self:end;grid-column:3}
+#status{font-weight:700;text-align:center;padding:0 8px;grid-column:2}
+.board{position:relative;aspect-ratio:1206/1330}
+canvas{display:block;width:100%;height:100%}
+.cols{position:absolute;inset:12% 4.5% 1.5%;display:grid;grid-template-columns:repeat(7,1fr)}
+.panel{padding:8px 16px 0;display:grid;gap:6px}
+.row{display:flex;align-items:center}
+.row b{width:34px}
+.row b i{display:block;width:24px;height:24px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 3px #0003}
+.sw,.wheel{flex:1;height:44px;display:grid;place-items:center;position:relative}
+.sw i,.wheel i{width:28px;height:28px;border-radius:50%;background:var(--c)}
+.sw[aria-pressed=true] i{box-shadow:0 0 0 2px #fff,0 0 0 4px #111}
+.wheel i{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+.wheel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.wheel:focus-within i{outline:3px solid #1f6feb;outline-offset:2px}
+.pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.pair button{min-height:44px;border-radius:12px;background:#f0f0f0;font-size:15px;font-weight:600}
+.go{position:sticky;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;background:#fff;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.go button{min-height:52px;border-radius:14px;background:#111;color:#fff;font-weight:700}
+.go #second{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
+#msg{position:absolute;inset:8px 16px calc(8px + env(safe-area-inset-bottom));display:grid;place-items:center;background:#111;color:#fff;border-radius:14px;padding:0 14px;font-size:16px;font-weight:600;line-height:1.25;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s}
+#msg.on{opacity:1}
+.other{display:grid;place-items:center;min-height:44px;color:#555}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <button id="undo">Undo</button>
+    <div id="status" role="status"></div>
+    <button id="new">New game</button>
+  </div>
+  <div class="board">
+    <canvas id="c" width="1206" height="1330" aria-hidden="true"></canvas>
+    <div class="cols" id="cols"></div>
+  </div>
+  <div class="go"><button id="main">New game link</button><button id="second" hidden></button><div id="msg" role="status"></div></div>
+  <div class="panel">
+    <div class="row" id="rx"></div>
+    <div class="row" id="ro"></div>
+    <div class="pair"><button id="save">Save photo</button><button id="side" hidden></button></div>
+    <a class="other" href="../">Play Tic Tac Toe</a>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const W = 1206, H = 1330, COLS = 7, ROWS = 6, STEP = 156, R = 64;
+const LEFT = 57, TOP = 340; // Outer corner of the first hole's square.
+const EMPTY = '-'.repeat(COLS * ROWS);
+const HOVER = 238;
+const cx = i => LEFT + (i % COLS + .5) * STEP, cy = i => TOP + (Math.floor(i / COLS) + .5) * STEP;
+const SWATCHES = [['Red','#d9302c'],['Yellow','#f5c518'],['Orange','#f5821f'],['Green','#3f8f3a'],['Teal','#16a3a3'],['Blue','#1f6feb'],['Purple','#7a3fd1'],['Pink','#f0479b']];
+const LINES = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]])
+  if (r + 3 * dr < ROWS && c + 3 * dc >= 0 && c + 3 * dc < COLS) LINES.push([0, 1, 2, 3].map(k => (r + k * dr) * COLS + c + k * dc));
+
+const other = m => m === 'x' ? 'o' : 'x';
+const winning = cells => LINES.filter(l => cells[l[0]] !== '-' && l.every(i => cells[i] === cells[l[0]]));
+const over = cells => !cells.includes('-') || winning(cells).length > 0;
+/// Where a piece dropped in this column lands, or -1 if it's full.
+function landing(cells, col) {
+  for (let r = ROWS - 1; r >= 0; r--) if (cells[r * COLS + col] === '-') return r * COLS + col;
+  return -1;
+}
+const okCells = v => typeof v === 'string' && v.length === COLS * ROWS && /^[xo-]+$/.test(v), okHex = v => /^#[0-9a-f]{6}$/.test(v);
+const place = (cells, i, m) => cells.slice(0, i) + m + cells.slice(i + 1);
+function stored(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+
+// ---- State. x and o are the two players; each has a color.
+const SAVED = 'four', SIDES = 'four-sides', UNSENT = 'four-unsent';
+let s = {cells: EMPTY, next: 'x', x: SWATCHES[0][1], o: SWATCHES[1][1]};
+let past = [], picking = false;
+let live = null; // {id, db, game, role, pick, sending…} while a live game is open; s is then a copy of it.
+let solo = null; // The board from before the live game, put back on leaving.
+{
+  const old = stored(SAVED);
+  if (old && okCells(old.cells) && /^[xo]$/.test(old.next) && okHex(old.x) && okHex(old.o)) s = {cells: old.cells, next: old.next, x: old.x, o: old.o};
+}
+function set(change, undoable) {
+  if (undoable) past.push({cells: s.cells, next: s.next});
+  const before = s.cells;
+  s = {...s, ...change};
+  if (!live) store(SAVED, s);
+  const added = [...s.cells].flatMap((m, i) => m !== '-' && before[i] === '-' ? [i] : []);
+  const removed = [...before].some((m, i) => m !== '-' && s.cells[i] === '-');
+  if (added.length === 1 && !removed) drop(added[0]); else if (s.cells !== before) fall = null;
+  draw();
+}
+
+// ---- Drawing
+const ctx = $('c').getContext('2d');
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const shade = (h, k) => `rgb(${rgb(h).map(v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)).join()})`;
+
+// The board: wood with the holes cut out, drawn once so pieces can fall behind it.
+const wood = document.createElement('canvas');
+wood.width = W; wood.height = H;
+{
+  const k = wood.getContext('2d'), x = LEFT - 24, y = TOP - 24, w = COLS * STEP + 48, h = ROWS * STEP + 48;
+  k.save();
+  k.shadowColor = '#0005'; k.shadowBlur = 22; k.shadowOffsetY = 12;
+  k.beginPath(); k.roundRect(x, y, w, h, 54); k.fillStyle = '#9a6438'; k.fill();
+  k.restore();
+  k.save();
+  k.beginPath(); k.roundRect(x, y, w, h, 54); k.clip();
+  const g = k.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#b67a48'); g.addColorStop(.5, '#9f683b'); g.addColorStop(1, '#84522c');
+  k.fillStyle = g; k.fillRect(x, y, w, h);
+  let seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let n = 0; n < 130; n++) {
+    const gy = y + rnd() * h, sway = 6 + rnd() * 14, at = rnd() * 6;
+    k.beginPath();
+    for (let gx = x; gx <= x + w; gx += 40) k.lineTo(gx, gy + Math.sin(gx / 210 + at) * sway);
+    k.strokeStyle = rnd() < .6 ? '#5a34181f' : '#e8b98024'; k.lineWidth = 1 + rnd() * 5; k.stroke();
+  }
+  k.lineWidth = 10; k.strokeStyle = '#ffffff30';
+  k.beginPath(); k.roundRect(x + 5, y + 5, w - 10, h - 10, 50); k.stroke();
+  k.restore();
+  for (let i = 0; i < COLS * ROWS; i++) {
+    k.globalCompositeOperation = 'destination-out';
+    k.beginPath(); k.arc(cx(i), cy(i), R, 0, 7); k.fill();
+    k.globalCompositeOperation = 'source-over';
+    // A lit lower edge and a shaded upper one make the hole look cut through.
+    const e = k.createLinearGradient(0, cy(i) - R, 0, cy(i) + R);
+    e.addColorStop(0, '#4d2b13'); e.addColorStop(1, '#d9a26c');
+    k.lineWidth = 7; k.strokeStyle = e;
+    k.beginPath(); k.arc(cx(i), cy(i), R + 1, 0, 7); k.stroke();
+  }
+}
+function piece(x, y, color) {
+  const r = R + 4, g = ctx.createRadialGradient(x - r * .35, y - r * .45, r * .1, x, y, r * 1.05);
+  g.addColorStop(0, shade(color, .32)); g.addColorStop(.5, color); g.addColorStop(1, shade(color, -.22));
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = shade(color, -.3); ctx.beginPath(); ctx.arc(x, y, r * .68, 0, 7); ctx.stroke();
+  ctx.strokeStyle = shade(color, .38); ctx.beginPath(); ctx.arc(x, y + 4, r * .68, .5, 2.6); ctx.stroke();
+}
+function paint(final) {
+  const wins = live?.pick != null ? [] : winning(s.cells);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '800 118px "Avenir Next", Futura, "Century Gothic", system-ui, sans-serif';
+  ctx.fillText('FOUR IN A ROW', W / 2, 130, 1080);
+  ctx.fillStyle = '#efe7dd'; ctx.fillRect(LEFT, TOP, COLS * STEP, ROWS * STEP);
+  [...s.cells].forEach((m, i) => {
+    if (m !== '-') piece(cx(i), !final && fall?.i === i ? fall.y : cy(i), s[m]);
+  });
+  const col = live?.pick;
+  if (col != null && !final) {
+    const i = landing(s.cells, col);
+    if (i >= 0) { ctx.globalAlpha = .4; piece(cx(i), cy(i), s[live.role]); ctx.globalAlpha = 1; }
+  }
+  ctx.drawImage(wood, 0, 0);
+  if (col != null && !final) piece(cx(col), HOVER, s[live.role]);
+  if (!fall || final) for (const l of wins) {
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 11;
+    for (const i of l) { ctx.beginPath(); ctx.arc(cx(i), cy(i), R - 3, 0, 7); ctx.stroke(); }
+    ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(cx(l[0]), cy(l[0])); ctx.lineTo(cx(l[3]), cy(l[3])); ctx.stroke();
+  }
+}
+let fall = null; // {i, y} while a piece drops.
+function drop(i) {
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { fall = null; return; }
+  const mine = fall = {i, y: HOVER}, from = HOVER, to = cy(i), start = performance.now();
+  const down = 160 + 260 * Math.sqrt((to - from) / 1000), up = 170;
+  const step = now => {
+    if (fall !== mine) return;
+    const t = now - start;
+    if (t < down) mine.y = from + (to - from) * Math.max(0, t / down) ** 2;
+    else if (t < down + up) { const b = (t - down) / up; mine.y = to - (to - from) * .06 * 4 * b * (1 - b); }
+    else { fall = null; return paint(); }
+    paint();
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---- Buttons and labels
+const nameOf = m => SWATCHES.find(([, c]) => c === s[m])?.[0] || (m === 'x' ? 'Player 1' : 'Player 2');
+function draw() {
+  paint();
+  const g = live?.game, w = winning(s.cells)[0], done = over(s.cells), role = live?.role;
+  let text;
+  if (picking) text = 'Pick your color';
+  else if (live && !g) text = 'Opening game…';
+  else if (live?.stuck) text = "Your move hasn't sent yet";
+  else if (live?.sending) text = 'Sending…';
+  else if (live && !live.online) text = 'Reconnecting…';
+  else if (live?.starting) text = 'Starting game…';
+  else if (live?.pick != null) text = 'Share to lock it in';
+  else if (w) text = !live ? `${nameOf(s.cells[w[0]])} wins!` : s.cells[w[0]] === role ? 'You win!' : 'You lose';
+  else if (done) text = "It's a tie!";
+  else if (live) text = s.next === role ? `Your turn: ${nameOf(role)}` : `Waiting for ${nameOf(s.next)}`;
+  else text = `${nameOf(s.next)}'s turn`;
+  $('status').textContent = text;
+  document.title = live ? `${text} | Four in a Row` : 'Four in a Row';
+  $('undo').hidden = !!live || picking;
+  $('undo').disabled = !past.length;
+  $('new').textContent = picking ? 'Cancel' : live ? 'Leave' : 'New game';
+  $('main').textContent = picking ? `Play as ${nameOf('x')}` : !live ? 'New game link' : live.stuck ? 'Try again' : g && over(g.cells) ? 'Rematch' : 'Share game link';
+  $('main').disabled = !!live && !g;
+  $('second').hidden = !picking;
+  $('second').textContent = `Play as ${nameOf('o')}`;
+  $('side').hidden = !live;
+  if (live) $('side').textContent = `You're ${nameOf(role)}. Switch`;
+  for (const m of ['x', 'o']) {
+    const row = $('r' + m);
+    row.hidden = !!live && role !== m;
+    row.style.setProperty('--c', s[m]);
+    row.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === s[m]));
+    row.querySelector('input').value = s[m];
+  }
+  [...$('cols').children].forEach((b, c) => {
+    const list = [];
+    for (let r = ROWS - 1; r >= 0; r--) { const m = s.cells[r * COLS + c]; if (m !== '-') list.push(nameOf(m)); }
+    b.setAttribute('aria-label', `Column ${c + 1}: ${list.length ? list.join(', ') + ' from the bottom' : 'empty'}`);
+  });
+}
+for (let c = 0; c < COLS; c++) {
+  const b = document.createElement('button');
+  b.onclick = () => {
+    if (picking) return say('Pick your color first.');
+    if (live) return playLive(c);
+    if (over(s.cells)) return say('Game over. Tap New game to play again.');
+    const i = landing(s.cells, c);
+    if (i < 0) return say('That column is full.');
+    set({cells: place(s.cells, i, s.next), next: other(s.next)}, true);
+  };
+  $('cols').append(b);
+}
+for (const m of ['x', 'o']) {
+  const row = $('r' + m), who = m === 'x' ? 'player 1' : 'player 2';
+  row.innerHTML = '<b aria-hidden="true"><i></i></b>' + SWATCHES.map(([n, c]) =>
+    `<button class="sw" data-c="${c}" aria-label="${n} for ${who}" style="--c:${c}"><i></i></button>`).join('') +
+    `<label class="wheel"><i></i><input type="color" aria-label="Custom color for ${who}"></label>`;
+  row.querySelectorAll('.sw').forEach(b => b.onclick = () => color(m, b.dataset.c));
+  row.querySelector('input').onchange = e => color(m, e.target.value.toLowerCase());
+}
+function color(m, c) {
+  if (c === s[other(m)]) { draw(); return say('The other player has that color.'); }
+  set({[m]: c});
+  if (live?.game && live.db) live.db.patch(live.id, {[m]: c}).catch(() => say("Couldn't change the color. Try again."));
+}
+$('undo').onclick = () => { const p = past.pop(); if (p) set(p); };
+$('new').onclick = () => {
+  if (picking) { picking = false; draw(); }
+  else if (live) leave();
+  else set({cells: EMPTY, next: 'x'}, true);
+};
+let timer;
+function say(text) {
+  $('msg').textContent = text;
+  $('msg').classList.add('on');
+  clearTimeout(timer);
+  timer = setTimeout(() => $('msg').classList.remove('on'), Math.max(2000, text.length * 60));
+}
+
+// ---- Sharing
+async function share(data) {
+  try { await navigator.share(data); } catch (e) { if (e.name !== 'AbortError') say("Sharing didn't work. Try again."); }
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); say('Game link copied. Paste it in a text to your friend.'); }
+  catch { prompt('Copy this link and send it:', text); }
+}
+function shareGame() {
+  const url = location.origin + location.pathname + gameHash();
+  if (matchMedia('(pointer: coarse)').matches && navigator.share) share({url});
+  else copy(url);
+}
+$('save').onclick = () => {
+  paint(true);
+  const data = $('c').toDataURL('image/png');
+  paint();
+  const files = [new File([Uint8Array.from(atob(data.split(',')[1]), ch => ch.charCodeAt(0))], 'four-in-a-row.png', {type: 'image/png'})];
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({files})) return share({files});
+  const a = document.createElement('a');
+  a.href = data; a.download = 'four-in-a-row.png'; a.click();
+};
+
+// ---- Live games: one link, and both boards update as you play.
+function randomId() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let id = '';
+  while (id.length < 24) for (const n of crypto.getRandomValues(new Uint8Array(32))) if (n < letters.length * 4 && id.length < 24) id += letters[n % letters.length];
+  return id;
+}
+// Your side comes from the link: it always opens as the player who didn't send it.
+// It's also remembered here, so opening your own link on this browser keeps you on your side.
+const sideOf = id => (stored(SIDES) || []).find(e => e[0] === id)?.[1];
+const gameHash = () => `#g=${live.id}.${other(live.role)}`;
+function takeSide(side) {
+  live.role = side;
+  store(SIDES, [[live.id, side], ...(stored(SIDES) || []).filter(e => e[0] !== live.id)].slice(0, 50));
+  history.replaceState(null, '', gameHash());
+}
+$('side').onclick = () => {
+  if (live.sending) return say('Your move is still sending.');
+  live.pick = null;
+  takeSide(other(live.role));
+  draw();
+};
+function leave() {
+  if (!live) return;
+  live.stop.forEach(f => f());
+  live = null;
+  fall = null;
+  past = [];
+  s = {...solo};
+  history.replaceState(null, '', location.pathname);
+  draw();
+}
+/// Opens a live game. `game` is passed only by the person starting it.
+async function join(id, side, game) {
+  if (live?.id === id) return;
+  picking = false;
+  leave();
+  solo = {...s};
+  fall = null;
+  const mine = live = {id, game: null, role: 'o', online: true, pick: null, sending: false, stuck: false, starting: !!game, stop: []};
+  takeSide(game ? side : sideOf(id) || side || 'o');
+  s = {...s, cells: EMPTY};
+  draw();
+  const gone = text => { if (live === mine) { leave(); say(text); } };
+  try {
+    const db = mine.db = await import('../live.js?v=3');
+    if (live !== mine) return;
+    if (game) db.create(id, game).then(() => { mine.starting = false; if (live === mine) draw(); }, () => gone("Couldn't start the game. Try again."));
+    mine.stop.push(db.watch(id, g => {
+      if (live !== mine) return;
+      if (!g) return gone("That game wasn't found. Ask for a new link.");
+      if (!okCells(g.cells) || !/^[xo]$/.test(g.next)) return gone("That game can't be opened.");
+      const first = !mine.game;
+      mine.game = g;
+      if (mine.pick != null && !canPlay(mine.pick)) mine.pick = null;
+      const change = {cells: g.cells, next: g.next, x: okHex(g.x) ? g.x : s.x, o: okHex(g.o) ? g.o : s.o};
+      if (first) s = {...s, cells: g.cells};
+      set(change);
+      // A move that was locked in when the page closed, but never made it, goes out now.
+      const left = first && stored(UNSENT);
+      if (left && left.id === id && left.n === g.n && left.side === mine.role && left.i === landing(g.cells, left.i % COLS) && canPlay(left.i % COLS)) {
+        mine.pick = left.i % COLS;
+        lockIn();
+      }
+    }, () => gone("That game can't be opened.")));
+    // A fresh page starts out offline for a moment, so only a lost connection counts.
+    let was = false;
+    mine.stop.push(db.online(on => { if (on) was = true; mine.online = on || !was; if (live === mine) draw(); }));
+  } catch { gone("Couldn't connect. Check your internet and try again."); }
+}
+const canPlay = c => live.game.next === live.role && landing(live.game.cells, c) >= 0 && !over(live.game.cells);
+function playLive(c) {
+  const g = live.game;
+  if (!g || live.sending || over(g.cells)) return;
+  if (g.next !== live.role) return say(`It's ${nameOf(g.next)}'s turn.`);
+  if (landing(g.cells, c) < 0) return say('That column is full.');
+  // Only picked for now: it can move until Share game link locks it in.
+  live.pick = live.pick === c ? null : c;
+  live.stuck = false;
+  draw();
+}
+/// Sends the picked move, and keeps at it until the database has it.
+async function lockIn() {
+  const mine = live, {game: g, role, id, db, pick: c} = mine, i = landing(g.cells, c);
+  mine.sending = true;
+  mine.stuck = false;
+  store(UNSENT, {id, n: g.n, side: role, i});
+  draw();
+  const slow = setTimeout(() => { mine.stuck = true; if (live === mine) draw(); }, 8000);
+  let sent = false;
+  for (let tries = 0; tries < 5 && !sent; tries++) {
+    try {
+      await db.change(id, now => {
+        if (now.n !== g.n || now.next !== role || landing(now.cells, c) !== i || over(now.cells)) return;
+        return {...now, next: other(role), cells: place(now.cells, i, role)};
+      });
+      sent = true;
+    } catch { await new Promise(done => setTimeout(done, 400)); } // Cut off partway. Sending twice is harmless.
+  }
+  clearTimeout(slow);
+  mine.sending = false;
+  mine.stuck = !sent && mine.pick != null;
+  if (sent) { store(UNSENT, null); mine.pick = null; }
+  if (live === mine) draw();
+}
+// Phones cut the connection while you're in Messages, so start a new one on the way back.
+const reconnect = () => { if (live?.db) live.db.reconnect(); };
+let hidden = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hidden = Date.now();
+  else if (Date.now() - hidden > 2000) reconnect();
+});
+addEventListener('online', reconnect);
+
+/// Whoever starts picks a color and goes first. The link they send opens as the other one.
+function startGame(side) {
+  join(randomId(), side, {cells: EMPTY, next: side, x: s.x, o: s.o, n: 1});
+  shareGame();
+}
+$('second').onclick = () => startGame('o');
+$('main').onclick = () => {
+  if (picking) return startGame('x');
+  if (!live) { picking = true; return draw(); }
+  if (live.stuck) {
+    if (!live.sending) return lockIn();
+    live.stuck = false;
+    draw();
+    setTimeout(() => { if (live?.sending) { live.stuck = true; draw(); } }, 8000);
+    return reconnect();
+  }
+  const g = live.game, role = live.role;
+  if (live.pick != null && !live.sending) lockIn();
+  if (!over(g.cells)) return shareGame();
+  // Whoever taps Rematch goes first.
+  live.db.change(live.id, now => {
+    if (now.n !== g.n || !over(now.cells)) return;
+    return {...now, cells: EMPTY, n: now.n + 1, next: role};
+  }).catch(() => say("Couldn't start the rematch. Try again."));
+};
+function openHash() {
+  const m = /#g=([A-Za-z0-9]{20,40})(?:\.([xo]))?/.exec(location.hash);
+  if (m) join(m[1], m[2]);
+}
+addEventListener('hashchange', openHash);
+draw();
+openHash();
+</script>
+</body>
+</html>
