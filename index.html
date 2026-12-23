@@ -400,7 +400,7 @@ function playLive(i) {
 }
 function shareGame(id) {
   const url = page() + '#g=' + id;
-  if (matchMedia('(pointer: coarse)').matches && navigator.share) share({text: 'Tic tac toe? ' + url});
+  if (matchMedia('(pointer: coarse)').matches && navigator.share) share({url});
   else copy(url);
 }
 $('main').onclick = () => {
