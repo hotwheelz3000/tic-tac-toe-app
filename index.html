@@ -108,6 +108,7 @@ picture.onload = draw;
 picture.src = 'board.png';
 
 function winners() {
+  if (live?.pick != null) return []; // Not played yet, so no win line.
   return LINES.filter(([a, b, c]) => s.cells[a] !== '-' && s.cells[a] === s.cells[b] && s.cells[a] === s.cells[c]);
 }
 function draw() {
@@ -169,6 +170,7 @@ function controls() {
     const w = winners()[0], role = live.role;
     if (!g) text = 'Opening game…';
     else if (!live.online) text = 'Reconnecting…';
+    else if (live.pick != null) text = 'Share to lock it in';
     else if (w) text = !role ? `${s.cells[w[0]].toUpperCase()} wins!` : s.cells[w[0]] === role ? 'You win!' : 'You lose';
     else if (done) text = "It's a tie!";
     else if (!role) text = `Watching: ${g.next.toUpperCase()}'s turn`;
@@ -381,7 +383,8 @@ async function join(id, game) {
       if (!okCells(g.cells) || !/^[xo]$/.test(g.next)) return gone("That game can't be opened.");
       mine.game = g;
       mine.role = roleIn(g);
-      set({cells: g.cells, next: g.next, x: okHex(g.x) ? g.x : s.x, o: okHex(g.o) ? g.o : s.o});
+      if (mine.pick != null && (g.next !== mine.role || g.cells[mine.pick] !== '-' || over(g.cells))) mine.pick = null;
+      set({cells: shown(), next: g.next, x: okHex(g.x) ? g.x : s.x, o: okHex(g.o) ? g.o : s.o});
     }, () => gone("That game can't be opened.")));
     // A fresh page starts out offline for a moment, so only a lost connection counts.
     let was = false;
@@ -389,10 +392,21 @@ async function join(id, game) {
   } catch { gone("Couldn't connect. Check your internet and try again."); }
 }
 function playLive(i) {
-  const {game: g, role, id, db} = live;
+  const {game: g, role} = live;
   if (!g || over(g.cells) || g.cells[i] !== '-') return;
   if (!role) return say('This game already has two players.');
   if (g.next !== role) return say(`It's ${g.next.toUpperCase()}'s turn.`);
+  // Only picked for now: it can move until Share game link locks it in.
+  live.pick = live.pick === i ? null : i;
+  set({cells: shown()});
+}
+/// The board with your picked square filled in, which only this phone can see.
+function shown() {
+  const {game: g, pick: i, role} = live;
+  return i == null ? g.cells : g.cells.slice(0, i) + role + g.cells.slice(i + 1);
+}
+function lockIn() {
+  const {game: g, role, id, db, pick: i} = live;
   db.change(id, now => {
     if (now.n !== g.n || roleIn(now) !== role || now.next !== role || now.cells[i] !== '-' || over(now.cells)) return;
     return {...now, ['p' + role]: me, next: role === 'x' ? 'o' : 'x', cells: now.cells.slice(0, i) + role + now.cells.slice(i + 1)};
@@ -410,6 +424,7 @@ $('main').onclick = () => {
     return shareGame(id);
   }
   const g = live.game;
+  if (live.pick != null) lockIn();
   if (!g || !over(g.cells) || !live.role) return shareGame(live.id);
   live.db.change(live.id, now => {
     if (now.n !== g.n || !over(now.cells)) return;
