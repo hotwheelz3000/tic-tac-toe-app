@@ -7,86 +7,53 @@
 <meta name="description" content="Tap a square, then text the board to a friend.">
 <meta property="og:title" content="Tic Tac Toe: your move">
 <meta property="og:image" content="https://hotwheelz3000.github.io/tic-tac-toe-app/board.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ececeb">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="ui.css?v=7">
+<script src="ui.js?v=7"></script>
 <style>
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#fff;color:#111;font:17px/1.3 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-main{max-width:520px;margin:0 auto;padding:env(safe-area-inset-top) 0 16px}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-button:disabled{opacity:.3;cursor:default}
-:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
-.top{display:flex;justify-content:space-between;align-items:center;padding:4px 16px}
-.top>button{min-height:44px;font-weight:600}
-#status{font-weight:700;text-align:center;padding:0 8px}
-[hidden]{display:none!important}
-.next{display:flex;align-items:center;gap:6px;color:#555}
-.next button{width:44px;height:44px;border-radius:12px;font-weight:800;font-size:22px;border:2px solid transparent}
-.next button[aria-pressed=true]{border-color:currentColor}
-.board{position:relative;aspect-ratio:1206/1365}
-canvas{display:block;width:100%;height:100%}
+.board{position:relative;width:calc(100% - 34px);max-width:420px;margin:7px auto 13px;aspect-ratio:1206/1365;border-radius:22px;background:var(--board);box-shadow:0 0 0 2px var(--frame),0 12px 24px var(--shadow)}
+canvas{display:block;width:100%;height:100%;border-radius:22px}
 .cells{position:absolute;left:5.85%;top:20.26%;width:88.3%;height:78%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr)}
-.panel{padding:8px 16px 0;display:grid;gap:6px}
-.row{display:flex;align-items:center}
-.row b{width:30px;font-size:22px}
-.sw{flex:1;height:44px;display:grid;place-items:center}
-.sw i{width:28px;height:28px;border-radius:50%;background:var(--c)}
-.sw[aria-pressed=true] i{box-shadow:0 0 0 2px #fff,0 0 0 4px #111}
-.wheel{flex:1;height:44px;display:grid;place-items:center;position:relative}
-.wheel i{width:28px;height:28px;border-radius:50%;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
-.wheel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.wheel:focus-within i{outline:3px solid #1f6feb;outline-offset:2px}
-.line{display:flex;justify-content:space-between;align-items:center;min-height:44px}
-.line input{width:24px;height:24px;accent-color:#52782e}
-.pair{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.pair button{min-height:44px;border-radius:12px;background:#f0f0f0;font-size:15px;font-weight:600}
-.send{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:0;background:#fff;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
-.send button{width:100%;min-height:52px;border-radius:14px;background:#111;color:#fff;font-weight:700}
-.send #send{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
-#msg{position:absolute;inset:8px 16px calc(8px + env(safe-area-inset-bottom));display:grid;place-items:center;background:#111;color:#fff;border-radius:14px;padding:0 14px;font-size:16px;font-weight:600;line-height:1.25;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s}
-#msg.on{opacity:1}
-.other{display:grid;place-items:center;min-height:44px;color:#555}
 </style>
 </head>
 <body>
 <main>
   <div class="top">
-    <button id="undo">Undo</button>
-    <div id="status" role="status" hidden></div>
-    <div class="next"><span>Next</span><button id="nx" aria-label="Next is X">X</button><button id="no" aria-label="Next is O">O</button></div>
-    <button id="new">New game</button>
+    <div><button id="back" class="ib" data-icon="back"></button><button id="undo" class="ib" data-icon="undo" aria-label="Undo"></button></div>
+    <h1 id="title"></h1>
+    <div><button id="theme" class="ib"></button><button id="more" class="ib" data-icon="more" aria-label="More"></button></div>
   </div>
+  <div id="status" class="sr" role="status"></div>
+  <div class="cards"><button id="cx" class="card"></button><button id="co" class="card"></button></div>
   <div class="board">
     <canvas id="c" width="1206" height="1365" aria-hidden="true"></canvas>
     <div class="cells" id="cells"></div>
   </div>
-  <div class="send"><button id="main">New game link</button><button id="send">Send move</button><div id="msg" role="status"></div></div>
-  <div class="panel">
-    <div class="row" id="rx"></div>
-    <div class="row" id="ro"></div>
-    <label class="line">Line through three in a row <input type="checkbox" id="win"></label>
-    <div class="pair">
-      <button id="save">Save photo</button>
-      <button id="side" hidden></button>
-      <button id="open">Open photo</button>
-      <button id="paste">Paste board</button>
-    </div>
-  </div>
-  <a class="other" href="four/">Play Four in a Row</a>
+  <div class="go"><button id="main"></button><button id="send" class="b2"></button><div id="msg" role="status"></div></div>
+  <div class="pair"><button id="colors" data-icon="colors">Colors</button><button id="save" data-icon="photo">Save photo</button></div>
+  <dialog id="palette" aria-label="Colors"><h2>Colors</h2><div class="row" id="rx"></div><div class="row" id="ro"></div><p class="note" role="status"></p><button class="done">Done</button></dialog>
+  <dialog id="menu" aria-label="Menu">
+    <button class="item" id="side"></button>
+    <button class="item" id="new">New game</button>
+    <label class="item">Line through three in a row <input type="checkbox" id="win"></label>
+    <button class="item" id="open">Open photo</button>
+    <button class="item" id="paste">Paste board</button>
+    <a class="item" href="four/">Play Four in a Row</a>
+    <button class="done">Close</button>
+  </dialog>
   <input type="file" id="file" accept="image/*" hidden>
 </main>
 <script>
 'use strict';
-const $ = id => document.getElementById(id);
 const W = 1206, H = 1365, COLS = [248, 603, 958], ROWS = [454, 808, 1163];
 const center = i => [COLS[i % 3], ROWS[Math.floor(i / 3)]];
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const SWATCHES = [['Black','#111111'],['Red','#e5342b'],['Orange','#f5821f'],['Yellow','#f2c200'],['Green','#52782e'],['Blue','#1f6feb'],['Purple','#7a3fd1'],['Pink','#f0479b']];
 
 // ---- State: the board, whose turn it is, and the settings. Kept between visits.
-let s = {cells: '---------', next: 'x', x: '#52782e', o: '#e5342b', win: true};
+let s = {cells: '---------', next: 'x', x: '#52782e', o: '#e5342b', win: true, sx: 0, so: 0}; // sx and so are wins on one phone.
 let past = [];
 let live = null; // {id, db, game, role, online, pick, sending…} while a live game is open; s is then a copy of it.
 let picking = false; // Choosing X or O for a new live game.
@@ -98,103 +65,131 @@ try {
 } catch {}
 
 function set(change, undoable) {
-  if (undoable) past.push({cells: s.cells, next: s.next});
+  if (undoable) past.push({cells: s.cells, next: s.next, sx: s.sx, so: s.so});
   s = {...s, ...change};
   if (!live) try { localStorage.setItem('tictactoe', JSON.stringify(s)); } catch {}
   draw();
 }
 
-// ---- Drawing. The canvas is the exported picture, so what you see is what you send.
+// ---- Drawing
 const ctx = $('c').getContext('2d');
+// The board picture, and a copy with the same lines in white for dark mode.
+const boards = {};
 const picture = new Image();
-picture.onload = draw;
+picture.onload = () => {
+  for (const [name, paper, line] of [['light', [255, 255, 255], 0], ['dark', [37, 39, 43], 255], ['photo', [255, 255, 255], 0]]) {
+    const c = boards[name] = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const k = c.getContext('2d');
+    k.drawImage(picture, 0, 0, W, H);
+    const d = k.getImageData(0, 0, W, H), p = d.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const v = p[i] / 255; // The picture is black on white.
+      for (let j = 0; j < 3; j++) p[i + j] = line + (paper[j] - line) * v;
+    }
+    k.putImageData(d, 0, 0);
+  }
+  draw();
+};
 picture.src = 'board.png';
 
 function winners() {
   if (live?.pick != null) return []; // Not played yet, so no win line.
   return LINES.filter(([a, b, c]) => s.cells[a] !== '-' && s.cells[a] === s.cells[b] && s.cells[a] === s.cells[c]);
 }
-function draw() {
-  ctx.fillStyle = '#fff';
+const pathOf = (m, x, y) => {
+  const p = new Path2D();
+  if (m === 'x') { p.moveTo(x - 88, y - 88); p.lineTo(x + 88, y + 88); p.moveTo(x + 88, y - 88); p.lineTo(x - 88, y + 88); }
+  else p.arc(x, y, 98, 0, Math.PI * 2);
+  return p;
+};
+/// Draws the board. A photo is always black on white, so Open photo can read it back.
+function paint(photo) {
+  const look = photo ? 'photo' : isDark() ? 'dark' : 'light';
+  ctx.fillStyle = {light: '#fff', dark: '#25272b', photo: '#fff'}[look];
   ctx.fillRect(0, 0, W, H);
-  if (picture.complete && picture.naturalWidth) ctx.drawImage(picture, 0, 0, W, H);
+  if (boards[look]) ctx.drawImage(boards[look], 0, 0);
   ctx.lineCap = 'round';
-  ctx.lineWidth = 28;
   [...s.cells].forEach((m, i) => {
     if (m === '-') return;
-    const [x, y] = center(i);
-    ctx.strokeStyle = s[m];
-    ctx.beginPath();
-    if (m === 'x') {
-      ctx.moveTo(x - 100, y - 100); ctx.lineTo(x + 100, y + 100);
-      ctx.moveTo(x + 100, y - 100); ctx.lineTo(x - 100, y + 100);
-    } else ctx.arc(x, y, 108, 0, Math.PI * 2);
-    ctx.stroke();
+    const p = pathOf(m, ...center(i));
+    // A white edge with a thin gray one around it, so any color shows up on either board.
+    for (const [color, width] of [[look === 'dark' ? '#0006' : '#17181a4d', 62], ['#fff', 55], [s[m], 42]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(p);
+    }
   });
   if (s.win) for (const [a, , c] of winners()) {
     const [x1, y1] = center(a), [x2, y2] = center(c), d = Math.hypot(x2 - x1, y2 - y1);
     const dx = (x2 - x1) / d * 145, dy = (y2 - y1) / d * 145;
-    const dark = Math.max(...rgb(s[s.cells[a]])) < 80;
-    ctx.strokeStyle = dark ? '#e5342b' : '#111';
-    ctx.lineWidth = 14;
-    ctx.beginPath(); ctx.moveTo(x1 - dx, y1 - dy); ctx.lineTo(x2 + dx, y2 + dy); ctx.stroke();
+    for (const [color, width] of photo ? [['#111', 14]] : [['#fff', 30], ['#111', 16]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(x1 - dx, y1 - dy); ctx.lineTo(x2 + dx, y2 + dy); ctx.stroke();
+    }
   }
+}
+const art = m => `<svg viewBox="0 0 50 50" fill="none" stroke-linecap="round" aria-hidden="true">` + [['var(--edge)', 14], ['#fff', 12], [s[m], 8.5]].map(([c, w]) =>
+  `<path d="${m === 'x' ? 'M13 13L37 37M37 13L13 37' : 'M11 25a14 14 0 1 0 28 0a14 14 0 1 0 -28 0'}" stroke="${c}" stroke-width="${w}"/>`).join('') + '</svg>';
+function draw() {
+  paint();
   [...$('cells').children].forEach((b, i) => {
     const m = s.cells[i];
     b.setAttribute('aria-label', `Row ${Math.floor(i / 3) + 1}, column ${i % 3 + 1}: ${m === '-' ? 'empty' : m.toUpperCase()}`);
   });
   for (const m of ['x', 'o']) {
-    $('n' + m).style.color = s[m];
-    $('n' + m).setAttribute('aria-pressed', s.next === m);
-    $('r' + m).firstChild.style.color = s[m];
+    $('r' + m).firstChild.outerHTML = art(m);
     $('r' + m).querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === s[m]));
     $('r' + m).querySelector('input').value = s[m];
   }
   $('win').checked = s.win;
-  $('undo').disabled = !past.length;
   controls();
 }
 const over = cells => !cells.includes('-') || LINES.some(([a, b, c]) => cells[a] !== '-' && cells[a] === cells[b] && cells[a] === cells[c]);
 
 /// Shows the buttons that fit: a board you pass around, or a live game.
 function controls() {
-  const g = live?.game, done = g && over(g.cells);
-  document.querySelector('.next').hidden = $('undo').hidden = $('open').hidden = $('paste').hidden = !!live;
-  document.querySelector('.pair').style.gridTemplateColumns = live ? '1fr 1fr' : '';
-  $('status').hidden = !live;
-  $('new').textContent = live ? 'Leave' : 'New game';
-  $('main').textContent = !live ? 'New game link' : live.stuck ? 'Try again' : done ? 'Rematch' : 'Share game link';
+  const g = live?.game, role = live?.role, end = live ? !!g && over(g.cells) : over(s.cells);
+  const w = live && !end ? null : winners()[0] ? s.cells[winners()[0][0]] : null;
+  // Anything out of the ordinary takes the title's place. Whose turn it is goes on the cards.
+  let special = '', text = '';
+  if (picking) special = 'Play as X or O?';
+  else if (live) {
+    if (!g) special = 'Opening game…';
+    else if (live.stuck) special = "Your move hasn't sent yet";
+    else if (live.sending) special = 'Sending…';
+    else if (!live.online) special = 'Reconnecting…';
+    else if (live.starting) special = 'Starting game…';
+    else if (live.pick != null) special = 'Share to lock it in';
+    else if (w) text = w === role ? 'You win!' : 'You lose';
+    else if (end) text = "It's a tie!";
+    else text = g.next === role ? `Your turn: ${role.toUpperCase()}` : `Waiting for ${g.next.toUpperCase()}`;
+  } else text = w ? `${w.toUpperCase()} wins!` : end ? "It's a tie!" : `One phone: ${s.next.toUpperCase()}`;
+  $('status').textContent = special || text;
+  title(special || (live ? '' : 'One phone'));
+  document.title = live ? `${special || text} | Tic Tac Toe` : 'Tic Tac Toe';
+  for (const m of ['x', 'o']) {
+    const turn = !end && s.next === m && !!(g || !live), you = role === m;
+    card(m, {
+      art: art(m), name: !live ? m.toUpperCase() : you ? 'You' : 'Friend',
+      sub: w ? w === m ? live && you ? 'You win!' : 'Winner!' : 'Good game' : end ? 'Tie game' : !live ? turn ? 'Next up' : 'Waiting' : turn ? you ? 'Your turn' : 'Their turn' : 'Waiting',
+      score: (live ? winsIn(g?.n, m) : m === 'x' ? s.sx : s.so) + (w === m ? 1 : 0),
+      on: w ? w === m : turn, first: live ? you : m === 'x',
+    });
+    $('c' + m).disabled = !!live || picking || end;
+    $('r' + m).hidden = !!live && role !== m;
+  }
+  $('back').hidden = !live && !picking;
+  $('back').setAttribute('aria-label', picking ? 'Cancel' : 'Leave game');
+  $('undo').hidden = !!live || picking;
+  $('undo').disabled = !past.length;
+  $('new').hidden = $('open').hidden = $('paste').hidden = !!live;
+  $('side').hidden = !live;
+  if (live) $('side').textContent = `You're ${role.toUpperCase()}. Switch to ${other(role).toUpperCase()}`;
+  $('main').textContent = picking ? 'Play as X' : !live ? 'New game link' : live.stuck ? 'Try again' : end ? 'Rematch' : 'Share game link';
   $('main').disabled = !!live && !g;
   $('send').hidden = !!live;
-  document.querySelector('.send').style.gridTemplateColumns = live ? '1fr' : '';
-  for (const m of ['x', 'o']) $('r' + m).hidden = !!live && live.role !== m;
-  $('side').hidden = !live;
-  if (live) $('side').textContent = `You're ${live.role.toUpperCase()}. Switch to ${other(live.role).toUpperCase()}`;
-  let text = '';
-  if (live) {
-    const w = winners()[0], role = live.role;
-    if (!g) text = 'Opening game…';
-    else if (live.stuck) text = "Your move hasn't sent yet";
-    else if (live.sending) text = 'Sending…';
-    else if (!live.online) text = 'Reconnecting…';
-    else if (live.starting) text = 'Starting game…';
-    else if (live.pick != null) text = 'Share to lock it in';
-    else if (w) text = s.cells[w[0]] === role ? 'You win!' : 'You lose';
-    else if (done) text = "It's a tie!";
-    else text = g.next === role ? `Your turn: ${role.toUpperCase()}` : `Waiting for ${g.next.toUpperCase()}`;
-    $('status').textContent = text;
-  }
-  if (picking) {
-    $('status').hidden = false;
-    $('status').textContent = 'Play as X or O?';
-    document.querySelector('.next').hidden = $('undo').hidden = true;
-    $('new').textContent = 'Cancel';
-    $('main').textContent = 'Play as X';
-    $('send').textContent = 'Play as O';
-  } else $('send').textContent = 'Send move';
-  document.title = text ? `${text} | Tic Tac Toe` : 'Tic Tac Toe';
+  $('send').textContent = picking ? 'Play as O' : end ? 'Play again' : 'Send move';
+  cheer(w && live?.pick == null ? `${live?.id} ${g?.n} ${s.cells} ${s.sx} ${s.so}` : null, [s.x, s.o, '#9a9a9a'], 150);
 }
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 
 // ---- Controls
@@ -212,13 +207,13 @@ for (let i = 0; i < 9; i++) {
 }
 for (const m of ['x', 'o']) {
   const row = $('r' + m), M = m.toUpperCase();
-  row.innerHTML = `<b aria-hidden="true">${M}</b>` + SWATCHES.map(([n, c]) =>
+  row.innerHTML = art(m) + SWATCHES.map(([n, c]) =>
     `<button class="sw" data-c="${c}" aria-label="${n} for ${M}" style="--c:${c}"><i></i></button>`).join('') +
     `<label class="wheel"><i></i><input type="color" aria-label="Custom color for ${M}"></label>`;
   row.querySelectorAll('.sw').forEach(b => b.onclick = () => color(m, b.dataset.c));
   row.querySelector('input').oninput = e => set({[m]: e.target.value.toLowerCase()});
   row.querySelector('input').onchange = e => color(m, e.target.value.toLowerCase());
-  $('n' + m).onclick = () => set({next: m});
+  $('c' + m).onclick = () => { if (!live && !picking) set({next: m}); };
 }
 function color(m, c) {
   set({[m]: c});
@@ -226,26 +221,29 @@ function color(m, c) {
 }
 $('win').onchange = e => set({win: e.target.checked});
 $('undo').onclick = () => { const p = past.pop(); if (p) set(p); };
-$('new').onclick = () => picking ? pick(false) : live ? leave() : set({cells: '---------', next: 'x'}, true);
-
-let timer;
-function say(text) {
-  $('msg').textContent = text;
-  $('msg').classList.add('on');
-  clearTimeout(timer);
-  timer = setTimeout(() => $('msg').classList.remove('on'), Math.max(2000, text.length * 60));
+$('back').onclick = () => picking ? pick(false) : leave();
+function newBoard() {
+  const w = winners()[0], m = w && s.cells[w[0]];
+  set({cells: '---------', next: 'x', sx: s.sx + (m === 'x'), so: s.so + (m === 'o')}, true);
 }
+$('new').onclick = newBoard;
 
 // ---- Sending: the photo, plus a link that opens this exact board.
 const page = () => location.origin + location.pathname;
 const link = () => location.origin + location.pathname + `#${s.cells}.${s.next}.${s.x.slice(1)}.${s.o.slice(1)}`;
+function photoData() {
+  paint(true);
+  const data = $('c').toDataURL('image/png');
+  paint();
+  return data;
+}
 function photo() {
-  const bytes = atob($('c').toDataURL('image/png').split(',')[1]);
+  const bytes = atob(photoData().split(',')[1]);
   return new File([Uint8Array.from(bytes, ch => ch.charCodeAt(0))], 'tic-tac-toe.png', {type: 'image/png'});
 }
 function download() {
   const a = document.createElement('a');
-  a.href = $('c').toDataURL('image/png');
+  a.href = photoData();
   a.download = 'tic-tac-toe.png';
   a.click();
 }
@@ -254,6 +252,7 @@ async function share(data) {
 }
 $('send').onclick = async () => {
   if (picking) return startGame('o');
+  if (over(s.cells)) return newBoard();
   const w = winners()[0];
   const line = w ? `${s.cells[w[0]].toUpperCase()} wins!` : s.cells.includes('-') ? `Your move (${s.next.toUpperCase()}):` : "It's a tie!";
   const text = `${line} ${link()}`, files = [photo()];
@@ -364,8 +363,6 @@ function randomId() {
   return id;
 }
 const other = m => m === 'x' ? 'o' : 'x';
-function stored(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
 
 // Your side comes from the link: what X sends opens as O, and what O sends opens as X.
 // It's also remembered here, so opening your own link on this browser keeps you on your side.
@@ -503,15 +500,20 @@ $('main').onclick = () => {
   const role = live.role; // Whoever taps Rematch goes first.
   live.db.change(live.id, now => {
     if (now.n !== g.n || !over(now.cells)) return;
-    return {...now, cells: '---------', n: now.n + 1, next: role};
+    const line = LINES.find(([a, b, c]) => now.cells[a] !== '-' && now.cells[a] === now.cells[b] && now.cells[a] === now.cells[c]);
+    const won = line && now.cells[line[0]];
+    return {...now, cells: '---------', n: now.n + 1 + (POINT[won] || 0), next: role};
   }).catch(() => say("Couldn't start the rematch. Try again."));
 };
 
+wireUI();
+themed = draw;
+if (winners()[0]) cheered = `undefined undefined ${s.cells} ${s.sx} ${s.so}`; // An old win isn't news.
 openHash();
 draw();
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 6; // Raise this with every change.
+const BUILD = 7; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;

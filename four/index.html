@@ -7,71 +7,46 @@
 <meta name="description" content="Drop a piece, then text the game link to a friend.">
 <meta property="og:title" content="Four in a Row: your move">
 <meta property="og:image" content="https://hotwheelz3000.github.io/tic-tac-toe-app/four/preview.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ececeb">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="../ui.css?v=7">
+<script src="../ui.js?v=7"></script>
 <style>
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-[hidden]{display:none!important}
-body{margin:0;background:#fff;color:#111;font:17px/1.3 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-main{max-width:520px;margin:0 auto;padding:env(safe-area-inset-top) 0 16px}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-button:disabled{opacity:.3;cursor:default}
-:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
-.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 16px}
-.top>button{white-space:nowrap;min-height:44px;font-weight:600;justify-self:start}
-.top>#new{justify-self:end;grid-column:3}
-#status{font-weight:700;text-align:center;padding:0 8px;grid-column:2}
-.board{position:relative;aspect-ratio:1206/1330}
+.board{position:relative;aspect-ratio:1206/1174}
 canvas{display:block;width:100%;height:100%}
-.cols{position:absolute;inset:12% 4.5% 1.5%;display:grid;grid-template-columns:repeat(7,1fr)}
-.panel{padding:8px 16px 0;display:grid;gap:6px}
-.row{display:flex;align-items:center}
-.row b{width:34px}
-.row b i{display:block;width:24px;height:24px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 3px #0003}
-.sw,.wheel{flex:1;height:44px;display:grid;place-items:center;position:relative}
-.sw i,.wheel i{width:28px;height:28px;border-radius:50%;background:var(--c)}
-.sw[aria-pressed=true] i{box-shadow:0 0 0 2px #fff,0 0 0 4px #111}
-.wheel i{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
-.wheel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.wheel:focus-within i{outline:3px solid #1f6feb;outline-offset:2px}
-.pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
-.pair button{min-height:44px;border-radius:12px;background:#f0f0f0;font-size:15px;font-weight:600}
-.go{position:sticky;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;background:#fff;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
-.go button{min-height:52px;border-radius:14px;background:#111;color:#fff;font-weight:700}
-.go #second{background:#fff;color:#111;box-shadow:inset 0 0 0 2px #111}
-#msg{position:absolute;inset:8px 16px calc(8px + env(safe-area-inset-bottom));display:grid;place-items:center;background:#111;color:#fff;border-radius:14px;padding:0 14px;font-size:16px;font-weight:600;line-height:1.25;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s}
-#msg.on{opacity:1}
-.other{display:grid;place-items:center;min-height:44px;color:#555}
+.cols{position:absolute;inset:0 4.73% 3%;display:grid;grid-template-columns:repeat(7,1fr)}
 </style>
 </head>
 <body>
 <main>
   <div class="top">
-    <button id="undo">Undo</button>
-    <div id="status" role="status"></div>
-    <button id="new">New game</button>
+    <div><button id="back" class="ib" data-icon="back"></button><button id="undo" class="ib" data-icon="undo" aria-label="Undo"></button></div>
+    <h1 id="title"></h1>
+    <div><button id="theme" class="ib"></button><button id="more" class="ib" data-icon="more" aria-label="More"></button></div>
   </div>
+  <div id="status" class="sr" role="status"></div>
+  <div class="cards"><div id="cx" class="card"></div><div id="co" class="card"></div></div>
   <div class="board">
-    <canvas id="c" width="1206" height="1330" aria-hidden="true"></canvas>
+    <canvas id="c" width="1206" height="1174" aria-hidden="true"></canvas>
     <div class="cols" id="cols"></div>
   </div>
-  <div class="go"><button id="main">New game link</button><button id="second" hidden></button><div id="msg" role="status"></div></div>
-  <div class="panel">
-    <div class="row" id="rx"></div>
-    <div class="row" id="ro"></div>
-    <div class="pair"><button id="save">Save photo</button><button id="side" hidden></button></div>
-    <a class="other" href="../">Play Tic Tac Toe</a>
-  </div>
+  <div class="go"><button id="main"></button><button id="second" class="b2"></button><div id="msg" role="status"></div></div>
+  <div class="pair"><button id="colors" data-icon="colors">Colors</button><button id="save" data-icon="photo">Save photo</button></div>
+  <dialog id="palette" aria-label="Colors"><h2>Colors</h2><div class="row" id="rx"></div><div class="row" id="ro"></div><p class="note" role="status"></p><button class="done">Done</button></dialog>
+  <dialog id="menu" aria-label="Menu">
+    <button class="item" id="side"></button>
+    <button class="item" id="new">New game</button>
+    <a class="item" href="../">Play Tic Tac Toe</a>
+    <button class="done">Close</button>
+  </dialog>
 </main>
 <script>
 'use strict';
-const $ = id => document.getElementById(id);
-const W = 1206, H = 1330, COLS = 7, ROWS = 6, STEP = 156, R = 64;
-const LEFT = 57, TOP = 340; // Outer corner of the first hole's square.
+const W = 1206, H = 1174, COLS = 7, ROWS = 6, STEP = 156, R = 64;
+const LEFT = 57, TOP = 168; // Outer corner of the first hole's square.
 const EMPTY = '-'.repeat(COLS * ROWS);
-const START = 238; // Pieces start above the board and slide down behind it.
+const START = 70; // Pieces start above the board and slide down behind it.
 const cx = i => LEFT + (i % COLS + .5) * STEP, cy = i => TOP + (Math.floor(i / COLS) + .5) * STEP;
 const SWATCHES = [['Red','#d9302c'],['Yellow','#f5c518'],['Orange','#f5821f'],['Green','#3f8f3a'],['Teal','#16a3a3'],['Blue','#1f6feb'],['Purple','#7a3fd1'],['Pink','#f0479b']];
 const LINES = [];
@@ -88,21 +63,19 @@ function landing(cells, col) {
 }
 const okCells = v => typeof v === 'string' && v.length === COLS * ROWS && /^[xo-]+$/.test(v), okHex = v => /^#[0-9a-f]{6}$/.test(v);
 const place = (cells, i, m) => cells.slice(0, i) + m + cells.slice(i + 1);
-function stored(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
-function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
 
 // ---- State. x and o are the two players; each has a color.
 const SAVED = 'four', SIDES = 'four-sides', UNSENT = 'four-unsent';
-let s = {cells: EMPTY, next: 'x', x: SWATCHES[0][1], o: SWATCHES[1][1]};
+let s = {cells: EMPTY, next: 'x', x: SWATCHES[0][1], o: SWATCHES[1][1], sx: 0, so: 0}; // sx and so are wins on one phone.
 let past = [], picking = false;
 let live = null; // {id, db, game, role, pick, sending…} while a live game is open; s is then a copy of it.
 let solo = null; // The board from before the live game, put back on leaving.
 {
   const old = stored(SAVED);
-  if (old && okCells(old.cells) && /^[xo]$/.test(old.next) && okHex(old.x) && okHex(old.o)) s = {cells: old.cells, next: old.next, x: old.x, o: old.o};
+  if (old && okCells(old.cells) && /^[xo]$/.test(old.next) && okHex(old.x) && okHex(old.o)) s = {cells: old.cells, next: old.next, x: old.x, o: old.o, sx: old.sx || 0, so: old.so || 0};
 }
 function set(change, undoable) {
-  if (undoable) past.push({cells: s.cells, next: s.next});
+  if (undoable) past.push({cells: s.cells, next: s.next, sx: s.sx, so: s.so});
   const before = s.cells;
   s = {...s, ...change};
   if (!live) store(SAVED, s);
@@ -114,72 +87,76 @@ function set(change, undoable) {
 
 // ---- Drawing
 const ctx = $('c').getContext('2d');
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const shade = (h, k) => `rgb(${rgb(h).map(v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)).join()})`;
+const LOOKS = {
+  light: {bg: '#ececeb', ink: '#17181a', panel: ['#ffffff', '#f7f7f6'], hole: '#dcddde', rim: '#d3d5d8', shadow: '#0000003d', edge: '#17181a4d'},
+  dark: {bg: '#17181a', ink: '#f4f4f2', panel: ['#303338', '#282a2e'], hole: '#141517', rim: '#44474d', shadow: '#000b', edge: '#0009'},
+};
+const look = () => LOOKS[isDark() ? 'dark' : 'light'];
 
-// The board: wood with the holes cut out, drawn once so pieces can fall behind it.
-const wood = document.createElement('canvas');
-wood.width = W; wood.height = H;
-{
-  const k = wood.getContext('2d'), x = LEFT - 24, y = TOP - 24, w = COLS * STEP + 48, h = ROWS * STEP + 48;
-  k.save();
-  k.shadowColor = '#0005'; k.shadowBlur = 22; k.shadowOffsetY = 12;
-  k.beginPath(); k.roundRect(x, y, w, h, 54); k.fillStyle = '#9a6438'; k.fill();
-  k.restore();
-  k.save();
-  k.beginPath(); k.roundRect(x, y, w, h, 54); k.clip();
-  const g = k.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, '#b67a48'); g.addColorStop(.5, '#9f683b'); g.addColorStop(1, '#84522c');
-  k.fillStyle = g; k.fillRect(x, y, w, h);
-  let seed = 7;
-  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let n = 0; n < 130; n++) {
-    const gy = y + rnd() * h, sway = 6 + rnd() * 14, at = rnd() * 6;
-    k.beginPath();
-    for (let gx = x; gx <= x + w; gx += 40) k.lineTo(gx, gy + Math.sin(gx / 210 + at) * sway);
-    k.strokeStyle = rnd() < .6 ? '#5a34181f' : '#e8b98024'; k.lineWidth = 1 + rnd() * 5; k.stroke();
-  }
-  k.lineWidth = 10; k.strokeStyle = '#ffffff30';
-  k.beginPath(); k.roundRect(x + 5, y + 5, w - 10, h - 10, 50); k.stroke();
-  k.restore();
+/// The board in two layers, drawn once for each look: what shows through the holes, and the
+/// front with the holes cut out, so pieces can slide down between them.
+function layers(t) {
+  if (t.front) return t;
+  const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+  const x = LEFT - 24, y = TOP - 24, w = COLS * STEP + 48, h = ROWS * STEP + 48;
+  const [back, b] = make(), [front, k] = make();
+  b.fillStyle = t.hole; b.fillRect(LEFT, TOP, COLS * STEP, ROWS * STEP);
   for (let i = 0; i < COLS * ROWS; i++) {
-    k.globalCompositeOperation = 'destination-out';
-    k.beginPath(); k.arc(cx(i), cy(i), R, 0, 7); k.fill();
-    k.globalCompositeOperation = 'source-over';
-    // A lit lower edge and a shaded upper one make the hole look cut through.
-    const e = k.createLinearGradient(0, cy(i) - R, 0, cy(i) + R);
-    e.addColorStop(0, '#4d2b13'); e.addColorStop(1, '#d9a26c');
-    k.lineWidth = 7; k.strokeStyle = e;
-    k.beginPath(); k.arc(cx(i), cy(i), R + 1, 0, 7); k.stroke();
+    b.save(); b.beginPath(); b.arc(cx(i), cy(i), R + 2, 0, 7); b.clip();
+    b.beginPath(); b.rect(cx(i) - 90, cy(i) - 90, 180, 180); b.moveTo(cx(i) + R + 6, cy(i) + 14); b.arc(cx(i), cy(i) + 14, R + 6, 0, Math.PI * 2);
+    b.fillStyle = '#00000029'; b.fill('evenodd'); b.restore();
   }
+  k.save(); k.shadowColor = t.shadow; k.shadowBlur = 28; k.shadowOffsetY = 14;
+  k.beginPath(); k.roundRect(x, y, w, h, 72); k.fillStyle = t.panel[1]; k.fill(); k.restore();
+  k.save(); k.beginPath(); k.roundRect(x, y, w, h, 72); k.clip();
+  const g = k.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, t.panel[0]); g.addColorStop(1, t.panel[1]);
+  k.fillStyle = g; k.fillRect(x, y, w, h);
+  k.restore();
+  k.lineWidth = 6; k.strokeStyle = t.rim; k.beginPath(); k.roundRect(x + 3, y + 3, w - 6, h - 6, 69); k.stroke();
+  k.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < COLS * ROWS; i++) { k.beginPath(); k.arc(cx(i), cy(i), R + 1, 0, 7); k.fill(); }
+  return Object.assign(t, {front, back});
 }
-function piece(x, y, color) {
-  const r = R + 4, g = ctx.createRadialGradient(x - r * .35, y - r * .45, r * .1, x, y, r * 1.05);
-  g.addColorStop(0, shade(color, .32)); g.addColorStop(.5, color); g.addColorStop(1, shade(color, -.22));
-  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = g; ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = shade(color, -.3); ctx.beginPath(); ctx.arc(x, y, r * .68, 0, 7); ctx.stroke();
-  ctx.strokeStyle = shade(color, .38); ctx.beginPath(); ctx.arc(x, y + 4, r * .68, .5, 2.6); ctx.stroke();
+/// A piece. The white edge makes any color show up on either board, and the ring or dot in the
+/// middle tells the players apart even if their colors are close.
+function piece(x, y, m) {
+  const dot = (r, color) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = color; ctx.fill(); };
+  dot(R, look().edge); dot(R * .92, '#fff'); dot(R * .82, s[m]);
+  ctx.beginPath(); ctx.arc(x, y, R * .82, 0, Math.PI); ctx.fillStyle = '#0000001c'; ctx.fill();
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * .5;
+  if (m === 'x') { ctx.beginPath(); ctx.arc(x, y, R * .5, 0, 7); ctx.lineWidth = R * .12; ctx.strokeStyle = inkOn(s[m]); ctx.stroke(); }
+  else dot(R * .25, inkOn(s[m]));
+  ctx.globalAlpha = alpha;
 }
+const art = m => `<svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="24" fill="var(--edge)"/><circle cx="25" cy="25" r="22" fill="#fff"/><circle cx="25" cy="25" r="19.5" fill="${s[m]}"/><path d="M5.5 25a19.5 19.5 0 0 0 39 0" fill="#0000001c"/>` +
+  (m === 'x' ? `<circle cx="25" cy="25" r="12" fill="none" stroke="${inkOn(s[m])}" stroke-opacity=".5" stroke-width="3"/>` : `<circle cx="25" cy="25" r="6" fill="${inkOn(s[m])}" fill-opacity=".5"/>`) + '</svg>';
+
 /// The board with the piece you've picked in it, which only this phone can see until it's locked in.
 const shown = () => live?.pick != null ? place(s.cells, landing(s.cells, live.pick), live.role) : s.cells;
 function paint(final) {
-  const wins = live?.pick != null ? [] : winning(s.cells);
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.font = '800 118px "Avenir Next", Futura, "Century Gothic", system-ui, sans-serif';
-  ctx.fillText('FOUR IN A ROW', W / 2, 130, 1080);
-  ctx.fillStyle = '#efe7dd'; ctx.fillRect(LEFT, TOP, COLS * STEP, ROWS * STEP);
+  const t = layers(look()), wins = live?.pick != null ? [] : winning(s.cells);
+  ctx.clearRect(0, 0, W, H);
+  if (final) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = t.ink; ctx.textAlign = 'center';
+    ctx.font = '700 84px Outfit, system-ui, sans-serif';
+    ctx.fillText('Four in a Row', W / 2, 100);
+  } else if (!picking && !over(s.cells) && !fall && live?.pick == null && (!live || live.game && live.game.next === live.role && !live.sending)) {
+    piece(W / 2, START, s.next); // Your piece waits above the board when it's your turn.
+  }
+  ctx.drawImage(t.back, 0, 0);
   [...shown()].forEach((m, i) => {
-    if (m !== '-') piece(cx(i), !final && fall?.i === i ? fall.y : cy(i), s[m]);
+    if (m !== '-') piece(cx(i), !final && fall?.i === i ? fall.y : cy(i), m);
   });
-  ctx.drawImage(wood, 0, 0);
+  ctx.drawImage(t.front, 0, 0);
   if (!fall || final) for (const l of wins) {
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 11;
-    for (const i of l) { ctx.beginPath(); ctx.arc(cx(i), cy(i), R - 3, 0, 7); ctx.stroke(); }
-    ctx.lineWidth = 14;
-    ctx.beginPath(); ctx.moveTo(cx(l[0]), cy(l[0])); ctx.lineTo(cx(l[3]), cy(l[3])); ctx.stroke();
+    ctx.lineCap = 'round';
+    for (const [color, width] of [['#fff', 26], ['#111', 14]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(cx(l[0]), cy(l[0])); ctx.lineTo(cx(l[3]), cy(l[3])); ctx.stroke();
+    }
   }
 }
 let fall = null; // {i, y} while a piece slides down.
@@ -205,38 +182,51 @@ function drop(i) {
 const nameOf = m => SWATCHES.find(([, c]) => c === s[m])?.[0] || (m === 'x' ? 'Player 1' : 'Player 2');
 function draw() {
   paint();
-  const g = live?.game, w = winning(s.cells)[0], done = over(s.cells), role = live?.role;
-  let text;
-  if (picking) text = 'Pick your color';
-  else if (live?.problem) text = "Link didn't work";
-  else if (live && !g) text = 'Opening game…';
-  else if (live?.stuck) text = "Your move hasn't sent yet";
-  else if (live?.sending) text = 'Sending…';
-  else if (live && !live.online) text = 'Reconnecting…';
-  else if (live?.starting) text = 'Starting game…';
-  else if (live?.pick != null) text = 'Share to lock it in';
-  else if (w) text = !live ? `${nameOf(s.cells[w[0]])} wins!` : s.cells[w[0]] === role ? 'You win!' : 'You lose';
-  else if (done) text = "It's a tie!";
+  const g = live?.game, end = over(s.cells) && live?.pick == null, role = live?.role;
+  const line = live?.pick == null && winning(s.cells)[0], w = line ? s.cells[line[0]] : null;
+  // Anything out of the ordinary takes the title's place. Whose turn it is goes on the cards.
+  let special = '', text = '';
+  if (picking) special = 'Pick your color';
+  else if (live?.problem) special = "Link didn't work";
+  else if (live && !g) special = 'Opening game…';
+  else if (live?.stuck) special = "Your move hasn't sent yet";
+  else if (live?.sending) special = 'Sending…';
+  else if (live && !live.online) special = 'Reconnecting…';
+  else if (live?.starting) special = 'Starting game…';
+  else if (live?.pick != null) special = 'Share to lock it in';
+  else if (w) text = !live ? `${nameOf(w)} wins!` : w === role ? 'You win!' : 'You lose';
+  else if (end) text = "It's a tie!";
   else if (live) text = s.next === role ? `Your turn: ${nameOf(role)}` : `Waiting for ${nameOf(s.next)}`;
   else text = `One phone: ${nameOf(s.next)}`;
-  $('status').textContent = text;
-  document.title = live ? `${text} | Four in a Row` : 'Four in a Row';
-  $('undo').hidden = !!live || picking;
-  $('undo').disabled = !past.length;
-  $('new').textContent = picking ? 'Cancel' : live ? 'Leave' : 'New game';
-  $('main').textContent = picking ? `Play as ${nameOf('x')}` : !live || live.problem ? 'New game link' : live.stuck ? 'Try again' : g && over(g.cells) ? 'Rematch' : 'Share game link';
-  $('main').disabled = !!live && !g && !live.problem;
-  $('second').hidden = !picking;
-  $('second').textContent = `Play as ${nameOf('o')}`;
-  $('side').hidden = !live || !!live.problem;
-  if (live) $('side').textContent = `You're ${nameOf(role)}. Switch`;
+  $('status').textContent = special || text;
+  title(special || 'Four in a Row', !special && !live ? 'One phone' : '');
+  document.title = live ? `${special || text} | Four in a Row` : 'Four in a Row';
   for (const m of ['x', 'o']) {
+    const turn = !end && s.next === m && !!(g || !live), you = role === m;
+    card(m, {
+      art: art(m), name: !live ? nameOf(m) : you ? 'You' : 'Friend',
+      sub: w ? w === m ? live && you ? 'You win!' : 'Winner!' : 'Good game' : end ? 'Tie game' : !live ? turn ? 'Next up' : 'Waiting' : turn ? you ? 'Your turn' : 'Their turn' : 'Waiting',
+      score: (live ? winsIn(g?.n, m) : m === 'x' ? s.sx : s.so) + (w === m ? 1 : 0),
+      on: w ? w === m : turn, first: live ? you : m === 'x',
+    });
     const row = $('r' + m);
     row.hidden = !!live && role !== m;
-    row.style.setProperty('--c', s[m]);
+    row.firstChild.outerHTML = art(m);
     row.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === s[m]));
     row.querySelector('input').value = s[m];
   }
+  $('back').hidden = !live && !picking;
+  $('back').setAttribute('aria-label', picking ? 'Cancel' : 'Leave game');
+  $('undo').hidden = !!live || picking;
+  $('undo').disabled = !past.length;
+  $('new').hidden = !!live;
+  $('side').hidden = !live || !!live.problem;
+  if (live) $('side').textContent = `You're ${nameOf(role)}. Switch to ${nameOf(other(role))}`;
+  $('main').textContent = picking ? `Play as ${nameOf('x')}` : !live || live.problem ? 'New game link' : live.stuck ? 'Try again' : g && over(g.cells) ? 'Rematch' : 'Share game link';
+  $('main').disabled = !!live && !g && !live.problem;
+  $('second').hidden = !picking && !(end && !live);
+  $('second').textContent = picking ? `Play as ${nameOf('o')}` : 'Play again';
+  cheer(w ? `${live?.id} ${g?.n} ${s.cells} ${s.sx} ${s.so}` : null, [s.x, s.o, '#9a9a9a'], fall ? 850 : 150);
   const cells = shown();
   [...$('cols').children].forEach((b, c) => {
     const list = [];
@@ -249,7 +239,7 @@ for (let c = 0; c < COLS; c++) {
   b.onclick = () => {
     if (picking) return say('Pick your color first.');
     if (live) return playLive(c);
-    if (over(s.cells)) return say('Game over. Tap New game to play again.');
+    if (over(s.cells)) return say('Game over. Tap Play again.');
     const i = landing(s.cells, c);
     if (i < 0) return say('That column is full.');
     set({cells: place(s.cells, i, s.next), next: other(s.next)}, true);
@@ -258,7 +248,7 @@ for (let c = 0; c < COLS; c++) {
 }
 for (const m of ['x', 'o']) {
   const row = $('r' + m), who = m === 'x' ? 'player 1' : 'player 2';
-  row.innerHTML = '<b aria-hidden="true"><i></i></b>' + SWATCHES.map(([n, c]) =>
+  row.innerHTML = art(m) + SWATCHES.map(([n, c]) =>
     `<button class="sw" data-c="${c}" aria-label="${n} for ${who}" style="--c:${c}"><i></i></button>`).join('') +
     `<label class="wheel"><i></i><input type="color" aria-label="Custom color for ${who}"></label>`;
   row.querySelectorAll('.sw').forEach(b => b.onclick = () => color(m, b.dataset.c));
@@ -270,18 +260,12 @@ function color(m, c) {
   if (live?.game && live.db) live.db.patch(live.id, {[m]: c}).catch(() => say("Couldn't change the color. Try again."));
 }
 $('undo').onclick = () => { const p = past.pop(); if (p) set(p); };
-$('new').onclick = () => {
-  if (picking) { picking = false; draw(); }
-  else if (live) leave();
-  else set({cells: EMPTY, next: 'x'}, true);
-};
-let timer;
-function say(text) {
-  $('msg').textContent = text;
-  $('msg').classList.add('on');
-  clearTimeout(timer);
-  timer = setTimeout(() => $('msg').classList.remove('on'), Math.max(2000, text.length * 60));
+$('back').onclick = () => { if (picking) { picking = false; draw(); } else leave(); };
+function newBoard() {
+  const l = winning(s.cells)[0], m = l && s.cells[l[0]];
+  set({cells: EMPTY, next: 'x', sx: s.sx + (m === 'x'), so: s.so + (m === 'o')}, true);
 }
+$('new').onclick = newBoard;
 
 // ---- Sharing
 async function share(data) {
@@ -466,7 +450,7 @@ function startGame(side) {
     draw();
   }
 }
-$('second').onclick = () => startGame('o');
+$('second').onclick = () => picking ? startGame('o') : newBoard();
 $('main').onclick = () => {
   if (picking) return startGame('x');
   if (live?.problem) leave();
@@ -484,7 +468,8 @@ $('main').onclick = () => {
   // Whoever taps Rematch goes first.
   live.db.change(live.id, now => {
     if (now.n !== g.n || !over(now.cells)) return;
-    return {...now, cells: EMPTY, n: now.n + 1, next: role};
+    const l = winning(now.cells)[0];
+    return {...now, cells: EMPTY, n: now.n + 1 + (l ? POINT[now.cells[l[0]]] : 0), next: role};
   }).catch(() => say("Couldn't start the rematch. Try again."));
 };
 function openHash() {
@@ -492,11 +477,14 @@ function openHash() {
   if (m) join(m[1], m[2], null, m[3] && +m[3]);
 }
 addEventListener('hashchange', openHash);
+wireUI();
+themed = draw;
+{ const l = winning(s.cells)[0]; if (l) cheered = `undefined undefined ${s.cells} ${s.sx} ${s.so}`; } // An old win isn't news.
 draw();
 openHash();
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 6; // Raise this with every change.
+const BUILD = 7; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
