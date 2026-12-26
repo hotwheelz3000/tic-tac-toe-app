@@ -16,12 +16,13 @@
 <script src="words.js?v=2"></script>
 <script src="hints.js?v=1"></script>
 <script src="themes.js?v=1"></script>
-<link rel="preload" as="image" href="art/base.webp?v=1">
 <style>
 @font-face{font-family:Limelight;src:url(../fonts/limelight.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:600;src:url(../fonts/barlow-600-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:700;src:url(../fonts/barlow-700-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:800;font-style:italic;src:url(../fonts/barlow-800-italic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Saira;font-weight:700;src:url(../fonts/saira.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cinzel;font-weight:900;src:url(../fonts/cinzel.woff2) format("woff2");font-display:swap}
 /* This game is always dark. --u is one unit of the machine's 390-wide picture, sized so the keyboard still fits. */
 :root[data-theme]{color-scheme:dark;--bg:#070605;--ink:#fbf6ea;--soft:#c9c0ae;--card:#1c1915;--on:#2a2620;--btn:#25221d;--main:#f3d28a;--mainink:#1d1405;--gold:#f3d28a;--edge:#0006;--shadow:#000a;
   --u:calc(min(100vw,500px,(100dvh - 232px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.7677)/390)}
@@ -32,21 +33,32 @@ main>*{flex:none}
 .top{position:absolute;left:0;right:0;top:env(safe-area-inset-top);z-index:3;display:flex;justify-content:space-between;padding:4px 8px;pointer-events:none}
 .top button{pointer-events:auto;width:48px;height:48px;filter:drop-shadow(0 1px 4px #000)}
 
+/* The look of each machine: its letters and its metal. The first is Grand Arena. */
+:root{--hi:#ffe9b4;--metal:linear-gradient(#ffe9b4,#dba94c);--face:400 10px Limelight,serif;--fk:1;--stroke:.022em;--wide:.82em;--given:#17110a;--carve:none;--mine:#eafff6;--mineshade:none;--mineglow:#1fd39b77;--minebg:linear-gradient(#1b9a75,#0a5a44);
+  --spinc:#ffe9bd;--ledc:#ffdf9c;--clock:#fff4d6;--clockglow:#ffb84a99;--youink:var(--ink);--youshade:0 2px 6px #000a}
+:root[data-machine=arena]{--bg:#05070f;--card:#121730;--on:#1d2550;--btn:#1a2145;--soft:#bcc6e6;--gold:#d8ff3e;--main:#d8ff3e;--mainink:#0a0f2a;--hi:#eeffa6;--metal:linear-gradient(#ecff9a,#b6e21c);--face:italic 800 10px Barlow,sans-serif;--fk:1.13;--stroke:0;--wide:.86em;--given:#0a0f2a;--mine:#0c1a02;--mineglow:#c9ff3a77;--minebg:linear-gradient(#d8ff3e,#93bd10);
+  --spinc:#e8edff;--ledc:#d8ff3e;--clock:#fff;--clockglow:#6f8dffcc;--youink:#0c1a02;--youshade:none}
+:root[data-machine=arena] .top button{width:44px;height:44px;margin:2px;background:#05070fcc}
+:root[data-machine=runes]{--bg:#07080b;--card:#171a20;--on:#262b34;--btn:#20242c;--soft:#c2c8d0;--gold:#ffb98a;--main:#ffb98a;--mainink:#1c0d05;--hi:#ffd9bb;--metal:linear-gradient(#ffd9bb,#e2803c);--face:900 10px Cinzel,serif;--fk:.8;--stroke:0;--wide:.76em;--given:#1b1816;--carve:0 .022em 0 #ffffff80,0 -.012em 0 #000;--mine:#fff0df;--mineshade:0 0 .1em #ff7a2b,0 0 .28em #ff4d00,0 .02em .06em #300a00;--mineglow:#ff6a1a88;--minebg:linear-gradient(#a8431a,#4b1705);
+  --spinc:#cdd8e4;--ledc:#ffc8a0;--clock:#ffd9bb;--clockglow:#ff6a18cc}
+:root[data-machine=vault]{--bg:#08090a;--card:#191c1f;--on:#2a2f33;--btn:#23272b;--soft:#c4ccd2;--gold:#ffb648;--main:#ffb648;--mainink:#1a1003;--hi:#ffdca6;--metal:linear-gradient(#ffdca6,#de8f20);--face:700 10px Saira,sans-serif;--fk:1.02;--stroke:0;--wide:.9em;--given:#14191c;--mine:#2b1500;--mineglow:#ffa53277;--minebg:linear-gradient(#ffb648,#b9690a);
+  --spinc:#e2eaef;--ledc:#ffcf8a;--clock:#ffcb80;--clockglow:#ff9a2099}
+
 /* The machine: rendered pictures, with everything that moves on top. */
 .mach{position:relative;width:calc(390*var(--u));height:calc(508*var(--u));margin:env(safe-area-inset-top) auto 0}
 .mach>*{position:absolute}
 .art{left:calc(-45*var(--u));top:0;width:calc(480*var(--u));height:calc(560*var(--u));max-width:none;mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 88%,#0000 99%);mask-composite:intersect;transition:filter .5s}
-.lit{left:calc(-45*var(--u));top:calc(116*var(--u));width:calc(480*var(--u));height:calc(216*var(--u));background:url(art/lit.webp?v=1) 0 0/100% 100%;-webkit-mask-image:linear-gradient(90deg,#0000 var(--cut),#000 calc(var(--cut) + 1.6%),#000 91%,#0000);mask-image:linear-gradient(90deg,#0000 var(--cut),#000 calc(var(--cut) + 1.6%),#000 91%,#0000);--cut:0%}
+.lit{left:calc(-45*var(--u));top:calc(116*var(--u));width:calc(480*var(--u));height:calc(216*var(--u));background:var(--lit) 0 0/100% 100%;-webkit-mask-image:linear-gradient(90deg,#0000 var(--cut),#000 calc(var(--cut) + 1.6%),#000 91%,#0000);mask-image:linear-gradient(90deg,#0000 var(--cut),#000 calc(var(--cut) + 1.6%),#000 91%,#0000);--cut:0%}
 .drum{left:calc(17*var(--u));top:calc(309*var(--u));width:calc(356*var(--u));height:calc(144*var(--u));background-size:100% 100%}
 .reels{left:calc(22*var(--u));top:calc(316*var(--u));display:flex;gap:calc(5*var(--u));--w:calc((346 - 5*(var(--n) - 1))/var(--n));--h:calc(130*var(--u))}
-.reel{position:relative;width:calc(var(--w)*var(--u));height:var(--h);overflow:hidden;border-radius:0;font-family:Limelight,serif;font-weight:400;font-size:calc(var(--fs)*var(--u));color:#ffe9bd;text-transform:uppercase;-webkit-text-stroke:.022em currentColor;
+.reel{position:relative;width:calc(var(--w)*var(--u));height:var(--h);overflow:hidden;border-radius:0;font:var(--face);font-size:calc(var(--fs)*var(--fk)*var(--u));line-height:1;color:var(--spinc);text-transform:uppercase;-webkit-text-stroke:var(--stroke) currentColor;
   background-size:calc(356*var(--u)) calc(144*var(--u));background-position:calc((-5 - var(--i)*(var(--w) + 5))*var(--u)) calc(-7*var(--u))}
-.reel.land{color:#17110a;background-image:var(--ivory)}
-.reel.land.mine{color:#eafff6;background-image:var(--emer);box-shadow:0 0 calc(24*var(--u)) #1fd39b77}
+.reel.land{color:var(--given);text-shadow:var(--carve);background-image:var(--ivory)}
+.reel.land.mine{color:var(--mine);text-shadow:var(--mineshade);background-image:var(--emer);box-shadow:0 0 calc(24*var(--u)) var(--mineglow)}
 .reel>*{-webkit-mask-image:none}
-.reel b{display:grid;place-items:center;height:var(--h);font-weight:400}
-.reel b.wide{font-size:.82em}
-.strip{animation:spin var(--t) linear infinite;opacity:.85;text-shadow:0 .06em #ffe9bd55,0 -.06em #ffe9bd55,0 .13em #ffe9bd33,0 -.13em #ffe9bd33,0 .2em #ffe9bd1a,0 -.2em #ffe9bd1a}
+.reel b{display:grid;place-items:center;height:var(--h);font-weight:inherit}
+.reel b.wide{font-size:var(--wide)}
+.strip{animation:spin var(--t) linear infinite;opacity:.85;text-shadow:0 .06em color-mix(in srgb,var(--spinc) 33%,#0000),0 -.06em color-mix(in srgb,var(--spinc) 33%,#0000),0 .13em color-mix(in srgb,var(--spinc) 20%,#0000),0 -.13em color-mix(in srgb,var(--spinc) 20%,#0000),0 .2em color-mix(in srgb,var(--spinc) 10%,#0000),0 -.2em color-mix(in srgb,var(--spinc) 10%,#0000)}
 .slow .strip{opacity:1;text-shadow:none}
 @keyframes spin{from{transform:translateY(calc(var(--h)*var(--c)*-1))}to{transform:none}}
 .reel.spin::after{content:"";position:absolute;inset:0;background:linear-gradient(#0a0806f2,#0a080600 34%,#0a080600 66%,#0a0806f2);pointer-events:none}
@@ -54,7 +66,7 @@ main>*{flex:none}
 .reel.fresh{animation:flash .5s}
 @keyframes land{from{transform:translateY(-85%)}}
 @keyframes flash{from{filter:brightness(2.1)}}
-.reel.cur::before{content:"";position:absolute;inset:0;z-index:1;border:calc(2.5*var(--u)) solid #ffe2a0;box-shadow:inset 0 0 calc(18*var(--u)) #ffc65c99}
+.reel.cur::before{content:"";position:absolute;inset:0;z-index:1;border:calc(2.5*var(--u)) solid var(--hi);box-shadow:inset 0 0 calc(18*var(--u)) color-mix(in srgb,var(--gold) 60%,#0000)}
 .picking .reel.spin::before{content:"";position:absolute;inset:0;z-index:1;border:calc(3*var(--u)) solid #a9defa;animation:pulse .7s infinite alternate}
 @keyframes pulse{from{opacity:.35}}
 .paused .reel>*{visibility:hidden}
@@ -72,13 +84,13 @@ main>*{flex:none}
 .plate small{display:block;font-size:calc(17*var(--u));line-height:1}
 .plate b{display:block;font-size:calc(42*var(--u));line-height:1;font-variant-numeric:tabular-nums}
 .plate b.long{font-size:calc(33*var(--u));line-height:1.25}
-.you{left:calc(26*var(--u))}
+.you{left:calc(26*var(--u));color:var(--youink);text-shadow:var(--youshade)}
 .them{right:calc(26*var(--u));text-align:right}
-#secs,.secs{left:0;right:0;top:calc(234*var(--u));height:calc(70*var(--u));display:grid;place-items:center;font-size:calc(70*var(--u));line-height:1;font-weight:800;font-style:italic;color:#fff4d6;text-shadow:0 0 calc(18*var(--u)) #ffb84a99,0 3px 8px #000;font-variant-numeric:tabular-nums}
+#secs,.secs{left:0;right:0;top:calc(234*var(--u));height:calc(70*var(--u));display:grid;place-items:center;font-size:calc(70*var(--u));line-height:1;font-weight:800;font-style:italic;color:var(--clock);text-shadow:0 0 calc(18*var(--u)) var(--clockglow),0 3px 8px #000;font-variant-numeric:tabular-nums}
 #secs.word{font-size:calc(44*var(--u));padding-top:calc(14*var(--u))}
 .hurry #secs{color:#ff8a7a;text-shadow:0 0 calc(22*var(--u)) #ff2a1a,0 3px 8px #000;animation:tick 1s infinite}
 @keyframes tick{0%{transform:scale(1.18)}30%,100%{transform:none}}
-#led{width:auto;padding:0;left:calc(46*var(--u));right:calc(46*var(--u));top:calc(463*var(--u));height:calc(30*var(--u));display:grid;place-items:center;font-size:max(15px,calc(20*var(--u)));line-height:1;white-space:nowrap;color:#ffdf9c;text-shadow:0 0 12px #ffae3a88}
+#led{width:auto;padding:0;left:calc(46*var(--u));right:calc(46*var(--u));top:calc(463*var(--u));height:calc(30*var(--u));display:grid;place-items:center;font-size:max(15px,calc(20*var(--u)));line-height:1;white-space:nowrap;color:var(--ledc);text-shadow:0 0 12px var(--clockglow)}
 #led.say{color:#fff;font-weight:700}
 .fx{inset:calc(-20*var(--u)) calc(-45*var(--u));pointer-events:none;opacity:0;transition:opacity .4s}
 #secs.bump{animation:tick .5s}
@@ -106,7 +118,7 @@ main>*{flex:none}
 @keyframes pop{to{transform:scale(1.700);opacity:0}}
 
 .powers{position:relative;z-index:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;padding:6px 14px 7px}
-.powers button{display:flex;align-items:center;justify-content:center;gap:9px;height:52px;border-radius:15px;font-size:21px;font-weight:700;background:linear-gradient(#3a342b,#17140f);box-shadow:inset 0 0 0 1px #f3d28a77,inset 0 1.5px 0 #ffe9bd99,0 8px 18px #000c}
+.powers button{display:flex;align-items:center;justify-content:center;gap:9px;height:52px;border-radius:15px;font-size:21px;font-weight:700;background:linear-gradient(#3a342b,#17140f);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 47%,#0000),inset 0 1.5px 0 color-mix(in srgb,var(--hi) 60%,#0000),0 8px 18px #000c}
 .powers svg.i{width:25px;height:25px;color:var(--gold)}
 #p-freeze svg.i,#p-nudge svg.i{color:#a9defa}
 .powers button:disabled{opacity:.38}
@@ -132,29 +144,39 @@ main>*{flex:none}
 #panel .total{background:var(--gold);color:var(--mainink)}
 .end .mach#stage{height:calc(306*var(--u));overflow:clip;overflow-clip-margin:0}
 .go{z-index:2;margin-top:auto;background:linear-gradient(#07060500,#070605 22%);padding-top:14px}
-.go button{border-radius:16px;font-size:22px;background:linear-gradient(#ffe9b4,#dba94c);color:var(--mainink);box-shadow:inset 0 1.5px 0 #fff9,0 8px 18px #000a}
-.go .b2{background:linear-gradient(#3a342b,#17140f);color:var(--ink);box-shadow:inset 0 0 0 1px #f3d28a77,inset 0 1.5px 0 #ffe9bd99}
+.go button{border-radius:16px;font-size:22px;background:var(--metal);color:var(--mainink);box-shadow:inset 0 1.5px 0 #fff9,0 8px 18px #000a}
+.go .b2{background:linear-gradient(#3a342b,#17140f);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 47%,#0000),inset 0 1.5px 0 color-mix(in srgb,var(--hi) 60%,#0000)}
 #msg{inset:14px 16px calc(6px + env(safe-area-inset-bottom));border-radius:16px}
 
 #splash{padding:0 16px 8px}
-#splash h1{margin:calc(env(safe-area-inset-top) + 12px) 0 0;text-align:center;font:400 44px/1.1 Limelight,serif;color:#ffe9b4;text-shadow:0 0 26px #ffae3a88,0 2px 6px #000;position:relative;z-index:1}
+#splash h1{margin:calc(env(safe-area-inset-top) + 12px) 0 0;text-align:center;font:var(--face);font-size:44px;line-height:1.1;color:var(--hi);text-shadow:0 0 26px var(--clockglow),0 2px 6px #000;position:relative;z-index:1}
 #hero{--u:calc(min(100vw,500px)*.5/390);height:calc(330*var(--u));margin-top:4px}
 #hero .in{left:0;top:calc(-140*var(--u));width:100%;height:calc(508*var(--u))}
 #hero .in>*{position:absolute}
 #hero .art{mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000 25%,#000 29%,#000 82%,#0000 91%)}
 #pickers{position:relative;margin-top:6px}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:8px;border-radius:16px;background:#14110e;box-shadow:inset 0 0 0 1px #f3d28a33}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:8px;border-radius:16px;background:#14110e;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 20%,#0000)}
 #modes{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .seg button{min-height:44px;padding:0 4px;border-radius:12px;font-size:19px;font-weight:700;color:var(--soft);white-space:nowrap}
-.seg button[aria-pressed=true]{background:linear-gradient(#ffe9b4,#dba94c);color:var(--mainink);box-shadow:inset 0 1.5px 0 #fff9}
+.seg button[aria-pressed=true]{background:var(--metal);color:var(--mainink);box-shadow:inset 0 1.5px 0 #fff9}
+#machines{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+#machines button{position:relative;padding:4px 4px 7px;border-radius:14px;background:#14110e;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 20%,#0000);font-size:15px;line-height:1.1;font-weight:700;color:var(--soft)}
+#machines button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--gold);color:var(--ink)}
+#machines img{display:block;width:100%;aspect-ratio:1;border-radius:11px;margin-bottom:5px}
+#machines .locked img{filter:brightness(.42) saturate(.5)}
+#machines svg.i{position:absolute;left:50%;top:calc(50% - 12px);width:26px;height:26px;margin:-13px;color:#fff}
+#unlock{position:relative;z-index:1;display:flex;align-items:center;gap:12px;margin:8px 20px 0;padding:8px 12px;border-radius:14px;background:var(--metal);color:var(--mainink);font-weight:700;text-align:left}
+#unlock img{width:52px;height:52px;border-radius:10px}
+#unlock span{flex:1}
+#unlock button{min-height:44px;padding:0 16px;border-radius:12px;background:#0d0b09;color:#fff}
 #about{margin:0;text-align:center;color:var(--soft);font-size:18px}
 #note{position:relative;margin:10px 0 0;padding:11px 14px;border-radius:14px;background:var(--gold);color:var(--mainink);font-weight:700;text-align:center}
 .rules h2{margin:14px 0 6px;font-size:22px;font-weight:700;color:var(--gold)}
 .rules ul{list-style:none;margin:0;padding:0}
 .rules li{display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:6px;border-radius:14px;background:var(--card);box-shadow:inset 0 1px 0 #ffffff1a}
-.rules li>b{flex:none;display:grid;place-items:center;width:62px;min-height:36px;border-radius:9px;background:linear-gradient(#ffe9b4,#dba94c);color:var(--mainink)}
+.rules li>b{flex:none;display:grid;place-items:center;width:62px;min-height:36px;border-radius:9px;background:var(--metal);color:var(--mainink)}
 .rules li>b.r{background:linear-gradient(#b5233a,#6d0c1c);color:#fff}
-.rules li>b.g{background:linear-gradient(#1b9a75,#0a5a44);color:#eafff6}
+.rules li>b.g{background:var(--minebg);color:var(--mine)}
 .rules li>b.i{background:#0d0b09;color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.strip,.reel.fresh,.reel.fresh b,.kick,.shake,.won .beam,.won .lit,.intro .art,.intro .drum,.intro .lit,.hurry #secs,.pop,.picking .reel.spin::before{animation:none}.pop{display:none}.reel.slow .strip b{height:calc(var(--h)/3);font-size:.44em}}
 </style>
@@ -164,7 +186,7 @@ main>*{flex:none}
   <div class="top"><button id="pause" class="ib" data-icon="pause" aria-label="Pause"></button><span></span><button id="more" class="ib" data-icon="more" aria-label="More"></button></div>
   <div id="splash">
     <h1>Word Slots</h1>
-    <div class="mach" id="hero" aria-hidden="true"><div class="in"><img class="art" src="art/base.webp?v=1" alt=""><div class="lit"></div><div class="drum" id="heroDrum"></div><div class="reels" id="heroReels"></div><div class="secs">30</div></div></div>
+    <div class="mach" id="hero" aria-hidden="true"><div class="in"><img class="art" alt=""><div class="lit"></div><div class="drum" id="heroDrum"></div><div class="reels" id="heroReels"></div><div class="secs">30</div></div></div>
     <p id="note" role="status"></p>
     <div id="pickers">
       <div class="seg" id="modes" role="group" aria-label="How to play"></div>
@@ -173,11 +195,12 @@ main>*{flex:none}
         <div class="seg" id="levels" role="group" aria-label="Difficulty"></div>
       </div>
       <p id="about"></p>
+      <div id="machines" role="group" aria-label="Machine"></div>
     </div>
     <div class="rules"></div>
   </div>
   <div class="mach" id="stage">
-    <img class="art" src="art/base.webp?v=1" alt="">
+    <img class="art" alt="">
     <div class="lit" id="lit"></div>
     <div class="drum" id="drum"></div>
     <div class="beam" style="--x:60"></div><div class="beam" style="--x:330"></div>
@@ -193,6 +216,7 @@ main>*{flex:none}
   <div class="powers" id="powers"></div>
   <div class="keys" id="keys"></div>
   <div id="panel"></div>
+  <div id="unlock" hidden></div>
   <div class="go" id="go"><button id="main"></button><button id="second" class="b2"></button><div id="msg" role="status"></div></div>
   <dialog id="menu" aria-labelledby="mh">
     <h2 id="mh">Menu</h2>
@@ -221,6 +245,13 @@ const LEVELS = {
   hard: {name: 'Hard', secs: [22, 20, 18, 16], points: 150, hint: Infinity},
 };
 const MODES = {solo: 'Solo', friend: 'Friend', race: 'Live race', daily: 'Daily Challenge'};
+/// Machines to play on, and the total points that unlock them. They change this screen only.
+const MACHINES = {
+  grand: {name: 'Grand Arena', need: 0, party: ['#ffe9b4', '#f3c45a', '#b98328']},
+  arena: {name: 'Arena', need: 5000, party: ['#d8ff3e', '#ffffff', '#ff4a3d']},
+  runes: {name: 'Runestones', need: 15000, party: ['#ffd9bb', '#ff7a2b', '#a8431a']},
+  vault: {name: 'The Vault', need: 30000, party: ['#ffdca6', '#ffb648', '#c5d0d7']},
+};
 const POWERS = {freeze: 'Freeze', nudge: 'Nudge', double: 'Double', slow: 'Slow', vowels: 'Vowels', shield: 'Shield', steal: 'Steal'};
 const RULES = `<h2>How it works</h2><ul>
   <li><b>W _ _ _</b><span>You get the first letter. Fill in the rest while the reels spin.</span></li>
@@ -235,6 +266,8 @@ const RULES = `<h2>How it works</h2><ul>
   <li><b class="i">Friend</b><span>Text a link. You both get the same game and play when you like.</span></li>
   <li><b class="i">Race</b><span>Play a friend at the same time. The first to solve each word gets the points, and the bonus round is always on.</span></li>
   <li><b class="i">Daily</b><span>One game a day, the same for everyone, with one try. Share your score and see who beats it.</span></li></ul>
+  <h2>Machines</h2><ul>
+  <li><b class="i" data-p="lock"></b><span>Points from every game add up. Arena unlocks at 5,000, Runestones at 15,000 and the Vault at 30,000. Your machine only changes your own screen.</span></li></ul>
   <h2>Power-ups</h2><ul>
   <li><b>2</b><span>Random power-ups each round. They don't carry over, but solving with half your time left wins an extra one.</span></li>
   <li><b class="i" data-p="freeze"></b><span><strong>Freeze</strong> stops the clock for 5 seconds.</span></li>
@@ -253,6 +286,7 @@ Object.assign(PATHS, {
   vowels: '<path d="M4 18L9.500 5 15 18M6 13.500h7M19 9v9M16.500 18h5"/>',
   shield: '<path d="M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6z"/>',
   steal: '<path d="M20 12H5M11 5.500L4.500 12l6.500 6.500"/>',
+  lock: '<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   del: '<path d="M9 6h11v12H9l-6-6zM12.5 9.8l4.4 4.4M16.9 9.8l-4.4 4.4"/>',
 });
 const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)];
@@ -283,6 +317,17 @@ if (!PACKS[save.words]) save.words = 'regular';
 if (!LEVELS[save.level]) save.level = 'normal';
 if (!MODES[save.mode]) save.mode = 'solo';
 const keep = () => store('slots', save);
+const owned = id => save.total >= MACHINES[id].need;
+if (!MACHINES[save.machine] || !owned(save.machine)) save.machine = 'grand';
+const art = (file, id = save.machine) => `art/${id === 'grand' ? '' : id + '/'}${file}.webp?v=1`;
+/// Puts the chosen machine on the screen.
+function skin() {
+  document.documentElement.dataset.machine = save.machine;
+  document.documentElement.style.setProperty('--lit', `url(${art('lit')})`);
+  document.querySelectorAll('.art').forEach(e => { e.src = art('base'); });
+  dress($('heroReels'), $('heroDrum'), 4);
+  for (const n of [5, 6, 4]) for (const m of ['dark', 'ivory', 'emer']) new Image().src = art(m + n); // So reels never flash in late.
+}
 let g = null, r = null;
 let phase = 'home'; // home, play, result or end. Live races add lobby, count, sent and out.
 const covered = () => $('menu').open || $('how').open || document.hidden;
@@ -516,10 +561,12 @@ function settle(points, live = true) {
   g.score += points;
   g.results.push({word: r.word, points});
   if (!live) return;
+  const fresh = Object.keys(MACHINES).filter(id => !owned(id));
   save.total += points;
+  g.unlocked = fresh.filter(owned).at(-1) || g.unlocked;
   keep();
   sound(points ? 'win' : 'lose');
-  if (points) cheer(`${Date.now()}`, PARTY, 150);
+  if (points) cheer(`${Date.now()}`, MACHINES[save.machine].party, 150);
 }
 /// The bonus reel: runs through the power-ups, then stops on yours.
 function roll(prize) {
@@ -541,7 +588,7 @@ function gameOver() {
   if (g.kind === 'daily') { remember(); return endDaily(); }
   if (match) { remember(); send(); return showMatch(); }
   const best = save.bests[g.level] || 0, record = g.score > best;
-  if (record) { save.bests[g.level] = g.score; keep(); cheer(`${Date.now()}`, PARTY, 100); }
+  if (record) { save.bests[g.level] = g.score; keep(); cheer(`${Date.now()}`, MACHINES[save.machine].party, 100); }
   verdict = record ? 'Best!' : 'Done';
   cheering = record;
   $('panel').innerHTML = `<h2>${g.score.toLocaleString()} points</h2><p>${record ? 'New best score' : `Your best is ${best.toLocaleString()}`} on ${LEVELS[g.level].name}${g.words === 'regular' ? '' : ` with ${pack().name} words`}.</p>` + table([]);
@@ -592,8 +639,21 @@ function drawPickers() {
   for (const [key, id] of [['mode', 'modes'], ['words', 'packs'], ['level', 'levels']])
     for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === save[key]);
   $('tune').hidden = save.mode === 'daily';
+  drawMachines();
   $('about').textContent = NOTES[save.mode]();
 }
+function drawMachines() {
+  $('machines').innerHTML = Object.entries(MACHINES).map(([id, m]) => `<button data-v="${id}" class="${owned(id) ? '' : 'locked'}" aria-pressed="${id === save.machine}"${owned(id) ? '' : ` aria-label="${m.name}, locked until ${m.need.toLocaleString()} points"`}>` +
+    `<img src="${art('thumb', id)}" alt="">${owned(id) ? m.name : icon('lock') + m.need.toLocaleString()}</button>`).join('');
+}
+$('machines').onclick = e => {
+  const id = e.target.closest('button')?.dataset.v;
+  if (!id) return;
+  if (!owned(id)) { sound('wrong'); $('about').textContent = `${MACHINES[id].name} unlocks at ${MACHINES[id].need.toLocaleString()} points. You have ${save.total.toLocaleString()}.`; return; }
+  useMachine(id);
+  drawPickers();
+};
+function useMachine(id) { save.machine = id; keep(); skin(); sound('power'); if (r) build(); }
 function pickers() {
   const row = (id, key, names) => {
     $(id).innerHTML = Object.entries(names).map(([v, name]) => `<button data-v="${v}">${name}</button>`).join('');
@@ -613,7 +673,6 @@ function begun() {
 // ---- Games with a link. Both players get the same words from it.
 // They're saved like a Tic Tac Toe game, so the database rules needn't change. `x` holds the settings,
 // `px` and `po` hold each player's points, as "300,0,600,1000", and `n` counts rounds and wins.
-const PARTY = ['#ffe9b4', '#f3c45a', '#b98328'];
 const SIDES = 'slots-sides', PLAYS = 'slots-plays';
 let match = null; // {id, role, kind, words, level, date, n, game, db, resume, problem, stop}
 const other = m => m === 'x' ? 'o' : 'x';
@@ -775,7 +834,7 @@ function showWinner(total, theirs, again, rows) {
   $('panel').innerHTML = `<h2>${tie ? "It's a tie!" : won ? 'You win!' : 'Your friend wins'}</h2><p>Games won: you ${wins(match.role)}, friend ${wins(other(match.role))}</p>${rows}`;
   verdict = tie ? 'Tie' : won ? 'Win!' : 'Lost';
   cheering = won;
-  if (won) cheer(`${match.id} ${match.n}`, PARTY, 150);
+  if (won) cheer(`${match.id} ${match.n}`, MACHINES[save.machine].party, 150);
   $('main').textContent = again ? 'Play rematch' : 'Rematch';
 }
 /// Same link, new words. If you both tap it, the first tap counts and you both get that game.
@@ -860,7 +919,7 @@ function showDaily() {
     `<p>${dayName(g.date)} Daily Challenge${others.length ? '' : '. Share it to see who can beat you.'}</p>` + table(others.map((o, i) => [others.length > 1 ? `#${i + 1}` : 'Friend', o]));
   verdict = !others.length ? 'Done' : tie ? 'Tie' : won ? 'Win!' : 'Lost';
   cheering = !!won;
-  if (won) cheer(`daily ${g.date} ${others.length}`, PARTY, 150);
+  if (won) cheer(`daily ${g.date} ${others.length}`, MACHINES[save.machine].party, 150);
   $('main').disabled = false;
   $('main').textContent = 'Share score';
   $('second').textContent = 'Done';
@@ -1067,8 +1126,8 @@ function replay(e, name) { e.classList.remove(name); void e.offsetWidth; e.class
 const FONT = {4: 86, 5: 70, 6: 57};
 /// Points a set of reels at the pictures for that many letters.
 function dress(reels, drum, n) {
-  reels.style.cssText = `--n:${n};--fs:${FONT[n]};--ivory:url(art/ivory${n}.webp?v=1);--emer:url(art/emer${n}.webp?v=1)`;
-  drum.style.backgroundImage = `url(art/dark${n}.webp?v=1)`;
+  reels.style.cssText = `--n:${n};--fs:${FONT[n]};--ivory:url(${art('ivory' + n)});--emer:url(${art('emer' + n)})`;
+  drum.style.backgroundImage = `url(${art('dark' + n)})`;
 }
 const glyph = c => `<b${/[mw]/.test(c) ? ' class="wide"' : ''}>${c}</b>`;
 function build() {
@@ -1127,6 +1186,12 @@ function draw() {
   $('keys').hidden = !typing;
   $('go').hidden = typing || phase === 'out';
   $('panel').hidden = typing || start;
+  const prize = ended && g.unlocked && g.unlocked !== save.machine ? g.unlocked : null;
+  $('unlock').hidden = !prize;
+  if (prize && $('unlock').dataset.v !== prize) {
+    $('unlock').dataset.v = prize;
+    $('unlock').innerHTML = `<img src="${art('thumb', prize)}" alt=""><span>You unlocked ${MACHINES[prize].name}!</span><button>Use it</button>`;
+  }
   $('second').hidden = phase === 'result' || start && (!match || !!match.problem || match.kind === 'daily');
   $('powers').hidden = !typing;
   $('pause').hidden = !play || racing();
@@ -1216,9 +1281,8 @@ function sound(name) {
 }
 
 // ---- Buttons
-dress($('heroReels'), $('heroDrum'), 4);
+skin();
 $('heroReels').innerHTML = [...'word'].map((c, i) => `<div class="reel land${i % 3 ? ' mine' : ''}" style="--i:${i}">${glyph(c)}</div>`).join('');
-for (const n of [5, 6, 4]) for (const m of ['dark', 'ivory', 'emer']) new Image().src = `art/${m}${n}.webp?v=1`; // So reels never flash in late.
 for (const p in POWERS) {
   const b = document.createElement('button');
   b.id = 'p-' + p;
@@ -1258,8 +1322,11 @@ $('main').onclick = () => {
   }
   begun();
 };
+$('unlock').onclick = e => { if (e.target.closest('button')) { useMachine($('unlock').dataset.v); draw(); drawClock(); } };
 $('second').onclick = () => match && (phase === 'home' || phase === 'lobby') ? shareMatch() : goHome();
 function goHome() {
+  cheer(null);
+  document.getElementById('confetti')?.remove();
   leaveMatch();
   leaveDay();
   g = r = null;
@@ -1315,7 +1382,7 @@ openHash();
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 4; // Raise this with every change.
+const BUILD = 5; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
