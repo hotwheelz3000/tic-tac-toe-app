@@ -200,7 +200,9 @@ main>*{flex:none}
 .rules li>b.r{background:linear-gradient(#b5233a,#6d0c1c);color:#fff}
 .rules li>b.g{background:var(--minebg);color:var(--mine)}
 .rules li>b.i{background:#0d0b09;color:var(--gold)}
-@media (max-height:700px){#hero{display:none}#splash h1{margin-bottom:10px}}
+#splash:has(#pickers[hidden]) #hero{--u:calc(min(100vw,500px,(100dvh - 330px)*1.1)/390)}
+.dim{opacity:.55}
+@media (max-height:700px){#splash:has(#pickers:not([hidden])) #hero{display:none}#splash h1{margin-bottom:10px}}
 @media (prefers-reduced-motion:reduce){#cover h1,#back,#cover .art,#cover .drum,#cover .lit,#cover .beam,#tap{animation:none}.strip,.reel.fresh,.reel.fresh b,.kick,.shake,.won .beam,.won .lit,.intro .art,.intro .drum,.intro .lit,.hurry #secs,.pop,.picking .reel.spin::before{animation:none}.pop{display:none}.reel.slow .strip b{height:calc(var(--h)/3);font-size:.44em}}
 </style>
 </head>
@@ -787,6 +789,7 @@ function share(url, text) {
 }
 const shareMatch = () => share(linkTo(match.id, other(match.role)));
 function leaveMatch() {
+  stepAway(true);
   match?.stop.forEach(f => f());
   match = null;
   history.replaceState(null, '', location.pathname);
@@ -798,7 +801,7 @@ async function join(id, side, game) {
   leaveMatch();
   g = r = null;
   const known = (stored(SIDES) || []).find(e => e[0] === id)?.[1];
-  const mine = match = {id, role: game ? 'x' : known || side || 'o', n: 0, game: null, resume: null, problem: null, stop: [], ...(game && readSettings(game))};
+  const mine = match = {id, guest: !game && !known, role: game ? 'x' : known || side || 'o', n: 0, game: null, resume: null, problem: null, stop: [], ...(game && readSettings(game))};
   setSide(id, mine.role);
   history.replaceState(null, '', '#g=' + id + '.' + other(mine.role));
   home();
@@ -996,15 +999,16 @@ function shareDaily() {
 // ---- Live races. `px` holds the round being played, and `po` holds who won each finished one.
 // Rounds start by the server's clock, a few seconds after both players are ready.
 const RACE_LEAD = 4000, clockNow = () => Date.now() + (match?.offset || 0);
-/// px: ready, out, stolen for next round and stolen this round, for x then o, then the start time. po: "x300,o450,-".
+/// px: ready, out, stolen for next round and stolen this round, for x then o, then the start time, then when
+/// x and o were last here between rounds (0 is never, 1 is stepped away). po: "x300,o450,-".
 function readRace(now) {
-  const m = /^(\d)(\d)(\d)(\d)(\d)(\d)(\d)(\d)\.([0-9a-z]+)$/.exec(now.px), at = i => m ? {x: +m[i], o: +m[i + 1]} : {x: 0, o: 0};
+  const m = /^(\d)(\d)(\d)(\d)(\d)(\d)(\d)(\d)\.([0-9a-z]+)(?:\.([0-9a-z]+)\.([0-9a-z]+))?$/.exec(now.px), at = i => m ? {x: +m[i], o: +m[i + 1]} : {x: 0, o: 0};
   const res = now.po ? now.po.split(',').map(e => /^[xo]\d+$/.test(e) ? [e[0], +e.slice(1)] : ['-', 0]) : [];
-  return {ready: at(1), out: at(3), next: at(5), now: at(7), start: m ? parseInt(m[9], 36) : 0, res};
+  return {ready: at(1), out: at(3), next: at(5), now: at(7), start: m ? parseInt(m[9], 36) : 0, seen: {x: parseInt(m?.[10] || 0, 36), o: parseInt(m?.[11] || 0, 36)}, res};
 }
 function writeRace(now, s) {
   const two = a => `${Math.min(9, a.x)}${Math.min(9, a.o)}`;
-  return {...now, px: `${two(s.ready)}${two(s.out)}${two(s.next)}${two(s.now)}.${s.start.toString(36)}`, po: s.res.map(e => e[0] === '-' ? '-' : e[0] + e[1]).join(',')};
+  return {...now, px: `${two(s.ready)}${two(s.out)}${two(s.next)}${two(s.now)}.${[s.start, s.seen.x, s.seen.o].map(v => Math.round(v).toString(36)).join('.')}`, po: s.res.map(e => e[0] === '-' ? '-' : e[0] + e[1]).join(',')};
 }
 /// Makes a change to the race, as long as it's still on the same round, and keeps at it if the connection drops.
 async function changeRace(fn) {
@@ -1019,16 +1023,35 @@ async function changeRace(fn) {
   }
 }
 const close = (s, entry) => { s.res.push(entry); s.start = 0; s.ready = {x: 0, o: 0}; s.out = {x: 0, o: 0}; s.now = {x: 0, o: 0}; };
+// Between rounds, each screen says it's still here every few seconds, and a round only starts when both are.
+const BEAT = 4000, here = (s, who) => s.seen[who] > clockNow() - 3 * BEAT;
 function beReady() {
-  const me = match.role;
   clearTimeout(match.auto);
   match.auto = null;
-  changeRace(s => {
-    if (s.start || s.ready[me]) return false;
-    s.ready[me] = 1;
-    if (s.ready[other(me)]) { s.start = clockNow() + RACE_LEAD; s.ready = {x: 0, o: 0}; s.now = s.next; s.next = {x: 0, o: 0}; }
-  });
+  match.want = true;
+  seeRace();
+  beat();
 }
+/// Says whether you're here and ready, and starts the round if you both are.
+const checkIn = (m, gone) => changeRace(s => {
+  if (s.start) return false;
+  const me = m.role, them = other(me), away = gone || document.hidden;
+  s.seen[me] = away ? 1 : clockNow();
+  s.ready[me] = m.want && !away ? 1 : 0;
+  if (s.ready[me] && s.ready[them] && here(s, them)) { s.start = clockNow() + RACE_LEAD; s.ready = {x: 0, o: 0}; s.now = s.next; s.next = {x: 0, o: 0}; }
+});
+const between = () => match?.kind === 'race' && match.race && (phase === 'lobby' || phase === 'result');
+async function beat() {
+  const m = match;
+  if (!between() || document.hidden) return;
+  if (m.beating) { m.again = true; return; }
+  m.beating = true;
+  await checkIn(m);
+  m.beating = false;
+  if (m.again) { m.again = false; if (match === m) beat(); }
+}
+setInterval(beat, BEAT);
+function stepAway(gone) { if (between()) checkIn(match, gone); }
 function claim(points) {
   phase = 'sent';
   match.mine = r.left >= r.total / 2;
@@ -1064,6 +1087,8 @@ function seeRace() {
     makeGame(matchGame());
     r = null;
     phase = 'lobby';
+    m.want = false;
+    setTimeout(beat);
   }
   const done = s.res.length;
   // Fill in any rounds that finished since the last look.
@@ -1080,6 +1105,9 @@ function seeRace() {
     g.extra = fast && g.round < BONUS ? r.prize : null;
     build();
     phase = 'result';
+    m.want = false;
+    m.since = clockNow();
+    setTimeout(beat);
   }
   if (done > BONUS) return endRace();
   if (s.start && g.round < done) return startCount();
@@ -1087,17 +1115,32 @@ function seeRace() {
   if (phase === 'lobby') return lobby();
   draw();
 }
+/// Changes some text only when it's different, so screen readers don't repeat it.
+const put = (e, html) => { if (e.innerHTML !== html) e.innerHTML = html; };
 function lobby() {
-  const s = match.race, me = s.ready[match.role], them = s.ready[other(match.role)];
+  const m = match, s = m.race, them = other(m.role), me = m.want, near = here(s, them), ready = near && s.ready[them], met = m.n > 1 || s.seen[them] > 0;
   phase = 'lobby';
-  $('note').hidden = false;
-  $('note').textContent = me ? 'Waiting for your friend to tap Ready…' : them ? 'Your friend is ready. Tap Ready to start!' :
-    `${match.role === 'x' ? 'Text the link to your friend. When they open it, you both tap Ready.' : 'Your friend wants to race. Tap Ready to start.'} ${describe(match)}.`;
-  $('pickers').hidden = true;
+  const [title, text] = me ?
+    ready ? ['Starting…', 'You\'re both ready.'] : near ? ['You\'re ready', 'Waiting for your friend to tap Ready.'] :
+    met ? ['You\'re ready', 'Your friend stepped away. The race starts when they\'re back and ready.'] : ['You\'re ready', 'The race starts when your friend opens the link and taps Ready.'] :
+    ready ? ['Your friend is ready', 'Tap Ready to start!'] : near ? [m.n > 1 ? 'Rematch?' : 'Your friend is here', 'When you both tap Ready, the race starts.'] :
+    met ? [m.n > 1 ? 'Rematch?' : 'Your friend stepped away', m.n > 1 ? 'Your friend stepped away. Tap Ready to wait for them.' : 'Tap Ready to wait for them.'] :
+    m.role === 'x' && !m.guest ? ['Invite your friend', 'Text them the link, then tap Ready.'] : ['Your friend wants to race', 'Tap Ready to start.'];
+  put($('panel'), `<h2>${title}</h2><p role="status">${text}</p>`);
+  m.lights = [me ? 'Ready' : 'Not yet', ready ? 'Ready' : near ? 'Not yet' : met ? 'Away' : 'Not here'];
+  m.together = near;
+  if ($('reels').dataset.is !== 'race') {
+    dress($('reels'), $('drum'), 4);
+    $('reels').innerHTML = [...'race'].map((c, i) => `<div class="reel land${i % 3 ? ' mine' : ''}" style="--i:${i}">${glyph(c)}</div>`).join('');
+    $('reels').dataset.is = 'race';
+    shown = null;
+  }
+  led(describe(m), true);
   $('main').textContent = me ? "You're ready" : 'Ready';
   $('main').disabled = !!me;
   $('second').textContent = 'Share link';
   draw();
+  drawClock();
   teach();
 }
 function startCount() {
@@ -1107,6 +1150,7 @@ function startCount() {
   document.getElementById('confetti')?.remove();
   deal();
   phase = 'count';
+  match.want = false;
   match.count = null;
   build();
   led(g.round === BONUS ? 'Bonus round!' : 'Get ready', true);
@@ -1133,11 +1177,13 @@ function countDown() {
   spend(lost - left);
 }
 function showRaceRound() {
-  const last = g.results.at(-1), s = match.race, me = s.ready[match.role], won = last.points > 0;
+  const last = g.results.at(-1), s = match.race, them = other(match.role), me = match.want, won = last.points > 0;
+  // Nobody checks in during a round, so give them a moment before saying they've gone.
+  const away = !here(s, them) && (s.seen[them] === 1 || clockNow() - match.since > 3 * BEAT);
   $('stage').classList.remove('intro');
   led(won ? `You were first: +${last.points}` : last.theirs ? `Your friend was first: +${last.theirs}` : 'Nobody got it', true);
-  $('panel').innerHTML = `<h2>${won ? 'You got it first!' : last.theirs ? 'Too slow!' : 'The reels win'}</h2><p>${won ? '' : `The word was ${last.word.toUpperCase()}. `}${g.extra ? `Fast solve! Next round you also get ${POWERS[g.extra]}.` : ''}</p>` +
-    `<p>${me ? 'Waiting for your friend…' : s.ready[other(match.role)] ? 'Your friend is ready.' : 'The next word starts when you\'re both ready.'}</p>`;
+  put($('panel'), `<h2>${won ? 'You got it first!' : last.theirs ? 'Too slow!' : 'The reels win'}</h2><p>${won ? '' : `The word was ${last.word.toUpperCase()}. `}${g.extra ? `Fast solve! Next round you also get ${POWERS[g.extra]}.` : ''}</p>` +
+    `<p>${away ? 'Your friend stepped away. The next word starts when they\'re back.' : me ? 'Waiting for your friend…' : s.ready[them] ? 'Your friend is ready.' : 'The next word starts when you\'re both ready.'}</p>`);
   $('main').textContent = me ? "You're ready" : g.round + 1 === BONUS ? 'Ready for the bonus' : 'Ready';
   $('main').disabled = !!me;
   draw();
@@ -1188,6 +1234,7 @@ function dress(reels, drum, n) {
 const glyph = c => `<b${/[mw]/.test(c) ? ' class="wide"' : ''}>${c}</b>`;
 function build() {
   $('reels').innerHTML = '';
+  delete $('reels').dataset.is;
   dress($('reels'), $('drum'), r.word.length);
   shown = null;
   r.reels = [...r.word].map((_, i) => {
@@ -1218,6 +1265,7 @@ function land(i) {
 }
 /// What the red side of the scoreboard says.
 function theirSide() {
+  if (phase === 'lobby') return ['Friend', match.lights[1]];
   if (racing()) return ['Friend', sum(g.results.map(x => x.theirs || 0)).toLocaleString()];
   if (match?.kind === 'daily') return ['Friend', sum(points(other(match.role)) || []).toLocaleString()];
   if (match) return ['Friend', match.friend && phase === 'end' ? sum(match.friend).toLocaleString() : match.game && points(other(match.role)) ? 'Done' : 'Not yet'];
@@ -1225,10 +1273,13 @@ function theirSide() {
   return ['Best', (save.bests[g?.level] || 0).toLocaleString()];
 }
 function draw() {
-  const play = phase === 'play', start = phase === 'home' || phase === 'lobby', ended = phase === 'end', [name, score] = theirSide();
-  $('round').textContent = !g ? '' : ended ? 'Final score' : g.round === BONUS ? 'Bonus round' : `Round ${g.round + 1} of 3`;
+  const play = phase === 'play', waiting = phase === 'lobby', start = phase === 'home', ended = phase === 'end', [name, score] = theirSide();
+  $('round').textContent = !g ? '' : waiting ? 'Live race' : ended ? 'Final score' : g.round === BONUS ? 'Bonus round' : `Round ${g.round + 1} of 3`;
   $('pips').innerHTML = [0, 1, 2, 3].map(i => `<i class="${!g?.results[i] ? g?.round === i && !ended ? 'at' : '' : g.results[i].points ? 'ok' : 'no'}"></i>`).join('');
-  $('score').textContent = (g?.score || 0).toLocaleString();
+  $('score').textContent = waiting ? match.lights[0] : (g?.score || 0).toLocaleString();
+  $('score').classList.toggle('long', waiting);
+  $('score').classList.toggle('dim', waiting && match.lights[0] !== 'Ready');
+  $('best').classList.toggle('dim', waiting && match.lights[1] !== 'Ready');
   $('bestl').textContent = name;
   $('best').textContent = score;
   $('best').classList.toggle('long', score.length > 5);
@@ -1251,7 +1302,7 @@ function draw() {
     $('unlock').dataset.v = prize;
     $('unlock').innerHTML = `<img src="${art('thumb', prize)}" alt=""><span>You unlocked ${MACHINES[prize].name}!</span><button>Use it</button>`;
   }
-  $('second').hidden = phase === 'result' || start && !!match?.problem;
+  $('second').hidden = phase === 'result' || waiting && match.together || start && !!match?.problem;
   $('powers').hidden = !typing;
   $('pause').hidden = !play || racing();
   $('reels').classList.toggle('picking', play && r.nudging);
@@ -1276,7 +1327,7 @@ const bulbAt = i => { const a = (-166 + i * 152 / (BULBS - 1)) * Math.PI / 180; 
 let shown = null, cheering = false; // `shown` is how many bulbs are lit.
 function drawClock() {
   if (phase === 'count') return;
-  const secs = r ? Math.ceil(r.left / 1000) : 0, text = phase === 'end' ? verdict : String(secs);
+  const secs = r ? Math.ceil(r.left / 1000) : 0, text = phase === 'end' ? verdict : phase === 'lobby' ? 'VS' : String(secs);
   if ($('secs').textContent !== text) $('secs').textContent = text;
   $('secs').classList.toggle('word', phase === 'end');
   $('stage').classList.toggle('hurry', phase === 'play' && secs <= 5 && !r.frozen);
@@ -1429,7 +1480,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && phase === 'play' && !racing() && !$('how').open) openMenu(); else cover();
   // Phones cut the connection while you're in Messages, so start a new one on the way back.
   if (document.hidden) gone = Date.now(); else if (Date.now() - gone > 2000) reconnect();
-  if (!document.hidden && match?.kind === 'race' && phase === 'result') { clearTimeout(match.auto); match.auto = null; showRaceRound(); }
+  if (document.hidden) stepAway();
+  else if (between()) { clearTimeout(match.auto); match.auto = null; seeRace(); beat(); }
   if (!document.hidden && phase === 'home' && !match) home(); // It may be a new day.
 });
 document.querySelectorAll('[data-icon]').forEach(e => e.insertAdjacentHTML('afterbegin', icon(e.dataset.icon)));
@@ -1442,7 +1494,7 @@ openHash();
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 8; // Raise this with every change.
+const BUILD = 9; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
@@ -1451,7 +1503,7 @@ async function update() {
     const text = await (await fetch(`${location.pathname}?check=${checked}`, {cache: 'no-store'})).text();
     const latest = +(/const BUILD = (\d+);/.exec(text)?.[1] || 0);
     // Never in the middle of a game, and only once for each version.
-    if (latest <= BUILD || match && !match.game || phase !== 'home' && phase !== 'end' || sessionStorage.getItem('tried-slots') === String(latest)) return;
+    if (latest <= BUILD || match && !match.game || !['home', 'end', 'lobby'].includes(phase) || match?.want || sessionStorage.getItem('tried-slots') === String(latest)) return;
     sessionStorage.setItem('tried-slots', latest);
     location.replace(`${location.pathname}?v=${latest}${location.hash}`);
   } catch {}
