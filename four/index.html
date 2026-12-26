@@ -72,7 +72,9 @@ let live = null; // {id, db, game, role, pick, sending…} while a live game is 
 let solo = null; // The board from before the live game, put back on leaving.
 {
   const old = stored(SAVED);
-  if (old && okCells(old.cells) && /^[xo]$/.test(old.next) && okHex(old.x) && okHex(old.o)) s = {cells: old.cells, next: old.next, x: old.x, o: old.o, sx: old.sx || 0, so: old.so || 0};
+  if (old && okCells(old.cells) && /^[xo]$/.test(old.next) && okHex(old.x) && okHex(old.o)) s = {cells: old.cells, next: old.next, x: old.x, o: old.o, sx: old.sx || 0, so: old.so || 0, clean: true};
+  // Boards saved before this were left over from testing, so they're cleared once. Colors stay.
+  if (!old?.clean) s = {...s, cells: EMPTY, next: 'x', sx: 0, so: 0, clean: true};
 }
 function set(change, undoable) {
   if (undoable) past.push({cells: s.cells, next: s.next, sx: s.sx, so: s.so});
@@ -484,7 +486,7 @@ draw();
 openHash();
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 7; // Raise this with every change.
+const BUILD = 8; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
