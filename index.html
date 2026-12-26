@@ -41,6 +41,7 @@ canvas{display:block;width:100%;height:100%;border-radius:22px}
     <button class="item" id="open">Open photo</button>
     <button class="item" id="paste">Paste board</button>
     <a class="item" href="four/">Play Four in a Row</a>
+    <a class="item" href="slots/">Play Word Slots</a>
     <button class="done">Close</button>
   </dialog>
   <input type="file" id="file" accept="image/*" hidden>
@@ -513,7 +514,7 @@ openHash();
 draw();
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 7; // Raise this with every change.
+const BUILD = 8; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;

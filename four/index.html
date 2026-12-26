@@ -38,6 +38,7 @@ canvas{display:block;width:100%;height:100%}
     <button class="item" id="side"></button>
     <button class="item" id="new">New game</button>
     <a class="item" href="../">Play Tic Tac Toe</a>
+    <a class="item" href="../slots/">Play Word Slots</a>
     <button class="done">Close</button>
   </dialog>
 </main>
@@ -486,7 +487,7 @@ draw();
 openHash();
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 8; // Raise this with every change.
+const BUILD = 9; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;

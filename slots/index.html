@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Slots</title>
+<meta name="description" content="Solve the word before the reels do it for you.">
+<meta property="og:title" content="Word Slots">
+<meta property="og:description" content="Solve the word before the reels do it for you.">
+<meta property="og:image" content="https://hotwheelz3000.github.io/tic-tac-toe-app/slots/preview.png">
+<meta name="theme-color" content="#ececeb">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="../ui.css?v=7">
+<script src="../ui.js?v=7"></script>
+<script src="words.js?v=1"></script>
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:2px 16px 10px;text-align:center}
+.stats div{background:var(--card);border-radius:16px;padding:7px 4px}
+.stats small{display:block;font-size:14px;color:var(--soft)}
+.stats b{font-size:21px;font-variant-numeric:tabular-nums}
+.cab{margin:0 16px;padding:12px;border-radius:26px;background:linear-gradient(#e0463f,#b8231f);box-shadow:inset 0 0 0 3px #ffffff40,0 10px 20px var(--shadow)}
+.clock{display:flex;align-items:center;gap:10px;padding:0 4px 10px}
+.bulbs{flex:1;display:flex;justify-content:space-between}
+.bulbs i{width:12px;height:12px;border-radius:50%;background:#7d1512;box-shadow:inset 0 0 0 1.5px #0003}
+.bulbs i.on{background:#ffd84a;box-shadow:0 0 8px #ffd84acc}
+.cold .bulbs i.on{background:#bfe6ff;box-shadow:0 0 8px #bfe6ffcc}
+.won .bulbs i{background:#ffd84a;animation:blink .5s steps(2,jump-none) 5 alternate}
+.won .bulbs i:nth-child(odd){animation-direction:alternate-reverse}
+@keyframes blink{from{background:#7d1512}to{background:#ffd84a}}
+#secs{min-width:34px;text-align:right;color:#fff;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.reels{--h:104px;display:flex;justify-content:center;gap:6px;padding:9px;border-radius:16px;background:#17181a}
+.reel{position:relative;flex:1;max-width:76px;height:var(--h);overflow:hidden;border-radius:9px;background:#fbf8ef;color:#17181a;font-size:44px;font-weight:700;text-transform:uppercase}
+.reel::after{content:"";position:absolute;inset:0;border-radius:9px;background:linear-gradient(#0008,#0000 28%,#0000 72%,#0008);pointer-events:none}
+.reel b{display:grid;place-items:center;height:var(--h)}
+.strip{animation:spin var(--t) linear infinite;color:#17181a99}
+@keyframes spin{from{transform:translateY(calc(var(--h)*var(--n)*-1))}to{transform:none}}
+.land b{animation:land .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes land{from{transform:translateY(-75%)}}
+.reel.mine{background:#ffd84a}
+.reel.cur{outline:4px solid #ffd84a;outline-offset:-1px}
+.picking .reel.spin{outline:4px solid #bfe6ff;outline-offset:-1px}
+.paused .reel>*{visibility:hidden}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+#led{display:grid;place-items:center;min-height:36px;margin-top:10px;padding:4px 10px;border-radius:11px;background:#3a0a09;color:#ffd84a;font-weight:700;text-align:center}
+.powers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 16px 8px}
+.powers button{position:relative;display:grid;justify-items:center;gap:2px;padding:7px 2px 6px;border-radius:15px;background:var(--btn);font-size:14px;font-weight:700}
+.powers button:disabled{opacity:.4}
+.powers button.on{box-shadow:inset 0 0 0 2.5px var(--ink);opacity:1}
+.powers em{position:absolute;top:4px;right:7px;font-style:normal;color:var(--soft)}
+.keys{padding:0 5px calc(4px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+.keys div{display:flex;justify-content:center}
+.keys button{flex:0 1 10%;height:52px;padding:3px 2.5px;font-size:21px;font-weight:700;text-transform:uppercase}
+.keys button span{display:grid;place-items:center;height:100%;border-radius:9px;background:var(--btn)}
+.keys button:active span{background:var(--main);color:var(--mainink)}
+.keys .del{flex-basis:15%}
+#panel{padding:6px 20px 0;text-align:center}
+#panel h2{margin:4px 0 6px;font-size:25px}
+#panel p{margin:0 0 6px;color:var(--soft)}
+#panel ul{list-style:none;margin:8px 0;padding:0}
+#panel li{display:flex;justify-content:space-between;padding:9px 14px;margin-bottom:6px;border-radius:13px;background:var(--card);font-weight:700}
+#prize{display:inline-flex;align-items:center;gap:8px;margin:4px 0;padding:9px 16px;border-radius:14px;background:#ffd84a;color:#17181a;font-weight:700}
+#how p{margin:0 0 10px}
+@media (max-height:640px){main{padding-bottom:4px}.reels{--h:80px}.keys button{height:45px}.powers{padding-top:8px}.reel{font-size:38px}.stats b{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.strip,.land b,.shake,.won .bulbs i{animation:none}.reel.slow .strip b{height:calc(var(--h)/3);font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><button id="pause" class="ib" data-icon="pause" aria-label="Pause"></button></div>
+    <h1 id="title"></h1>
+    <div><button id="theme" class="ib"></button><button id="more" class="ib" data-icon="more" aria-label="More"></button></div>
+  </div>
+  <div class="stats"><div><small>Round</small><b id="round"></b></div><div><small>Score</small><b id="score"></b></div><div><small>Best</small><b id="best"></b></div></div>
+  <div class="cab" id="cab">
+    <div class="clock"><div class="bulbs" id="bulbs" aria-hidden="true"></div><div id="secs" role="timer" aria-label="Seconds left"></div></div>
+    <div class="reels" id="reels"></div>
+    <div id="led" role="status"></div>
+  </div>
+  <div class="powers" id="powers"></div>
+  <div class="keys" id="keys"></div>
+  <div id="panel"></div>
+  <div class="go" id="go"><button id="main"></button></div>
+  <dialog id="menu" aria-labelledby="mh">
+    <h2 id="mh">Menu</h2>
+    <button class="item" id="new">New game</button>
+    <button class="item" id="help">How to play</button>
+    <label class="item">Sound <input type="checkbox" id="sound"></label>
+    <a class="item" href="../">Play Tic Tac Toe</a>
+    <a class="item" href="../four/">Play Four in a Row</a>
+    <button class="done" id="close">Close</button>
+  </dialog>
+  <dialog id="how" aria-labelledby="hh">
+    <h2 id="hh">How to play</h2>
+    <p>You get the first letter. Fill in the rest while the reels spin.</p>
+    <p>As time runs down, reels stop on their letters. You score 100 for each letter you fill in yourself, and nothing for the ones the reels give you.</p>
+    <p>A wrong word costs 3 seconds. If the reels finish the word, you get no points that round.</p>
+    <p>Solve 2 of the 3 rounds to unlock the 6-letter bonus round, where letters are worth 200.</p>
+    <p><b>Freeze</b> stops the clock for 5 seconds. <b>Nudge</b> gives you a letter you pick. <b>Double</b> doubles the round, if you use it before a reel stops. <b>Slow</b> cuts each reel to 3 letters for 5 seconds.</p>
+    <p>Solve a word with half your time left to win another power-up.</p>
+    <button class="done">Got it</button>
+  </dialog>
+</main>
+<script>
+'use strict';
+const ROUNDS = [{len: 4, secs: 30, pts: 100}, {len: 4, secs: 28, pts: 100}, {len: 5, secs: 26, pts: 100}, {len: 6, secs: 24, pts: 200}];
+const BONUS = 3, PENALTY = 3000, POWER_TIME = 5000, BULBS = 12, ABC = 'abcdefghijklmnopqrstuvwxyz';
+const POWERS = {freeze: 'Freeze', nudge: 'Nudge', double: 'Double', slow: 'Slow'};
+Object.assign(PATHS, {
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/>',
+  freeze: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+  nudge: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+  double: '<path d="M4 9l6 8M10 9l-6 8M14 9.5a3 3 0 016 0c0 2.500-6 4.500-6 7.500h6"/>',
+  slow: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+  del: '<path d="M9 6h11v12H9l-6-6zM12.500 9.800l4.400 4.400M16.900 9.800l-4.400 4.400"/>',
+});
+const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---- State. `save` is kept between visits, `g` is this game and `r` is this round.
+const save = {best: 0, sound: false, seen: [], ...stored('slots')};
+const keep = () => store('slots', save);
+let g = null, r = null;
+let phase = 'home'; // home, play, result or end
+const paused = () => $('menu').open || $('how').open || document.hidden;
+
+function newGame() {
+  g = {round: -1, score: 0, results: [], powers: {freeze: 1, nudge: 1, double: 1, slow: 1}};
+  nextRound();
+}
+const solved = () => g.results.filter(x => x.points).length;
+/// Whether another round follows this one. The bonus round needs 2 solved words.
+const hasNext = () => g.round + 1 < BONUS || g.round + 1 === BONUS && solved() >= 2;
+function chooseWord(len) {
+  const fresh = WORDS[len].filter(w => !save.seen.includes(w)), word = pick(fresh);
+  save.seen = [...save.seen, word].slice(-150);
+  keep();
+  return word;
+}
+function nextRound() {
+  g.round++;
+  const rule = ROUNDS[g.round], word = chooseWord(rule.len), total = rule.secs * 1000;
+  // `open` marks the letters the game gave away, and `typed` holds the player's own.
+  r = {word, rule, total, left: total, open: [...word].map((_, i) => i === 0), typed: Array(rule.len).fill(''), order: [], cur: null,
+    frozen: 0, slow: 0, double: false, nudging: false, last: null};
+  plan();
+  phase = 'play';
+  build();
+  led(g.round === BONUS ? 'Bonus round! 200 a letter' : 'Fill in the word');
+  draw();
+}
+const hidden = () => r.open.flatMap((o, i) => o ? [] : [i]);
+/// Spreads the reveals over the time left, so the last one lands as it runs out.
+function plan() {
+  const n = hidden().length;
+  r.step = r.left / n;
+  r.next = n === 1 ? 0 : r.left - r.step;
+}
+
+// ---- The clock
+let before = 0;
+function tick(now) {
+  const dt = Math.min(250, now - before);
+  before = now;
+  if (phase === 'play' && !paused()) {
+    if (r.slow > 0 && (r.slow -= dt) <= 0) { r.slow = 0; refreshReels(); draw(); }
+    const cold = Math.min(r.frozen, dt);
+    if (cold) { r.frozen -= cold; if (r.frozen <= 0) { r.frozen = 0; draw(); } }
+    spend(dt - cold);
+  }
+  if (phase === 'play') drawClock();
+  requestAnimationFrame(tick);
+}
+/// Takes time off the clock, and stops any reels that are due.
+function spend(ms) {
+  r.left = Math.max(0, r.left - ms);
+  while (phase === 'play' && r.left <= r.next) {
+    reveal(pick(hidden()));
+    r.next = hidden().length <= 1 ? 0 : r.next - r.step;
+  }
+}
+function reveal(i) {
+  r.last = {i, at: performance.now(), next: slot() === i};
+  r.open[i] = true;
+  r.typed[i] = '';
+  if (r.cur === i) r.cur = null;
+  r.order = r.order.filter(k => k !== i);
+  land(i);
+  click(150);
+  if (!hidden().length) return finish(false);
+  draw();
+  if (full()) judge(true);
+}
+
+// ---- Typing
+const letter = i => r.open[i] ? r.word[i] : r.typed[i];
+const full = () => r.typed.every((_, i) => letter(i));
+/// Where the next letter goes: the reel you tapped, or the first one still spinning.
+const slot = () => r.cur ?? r.typed.findIndex((_, i) => !letter(i));
+function type(ch) {
+  if (phase !== 'play' || paused()) return;
+  // If a reel stops on the letter you were just about to type, that key press is spent on it.
+  const l = r.last;
+  if (l?.next && performance.now() - l.at < 700 && r.word[l.i] === ch) { r.last = null; return; }
+  r.last = null;
+  const i = slot();
+  if (i < 0) return;
+  r.typed[i] = ch;
+  r.order.push(i);
+  r.cur = null;
+  click(420);
+  land(i);
+  draw();
+  if (full()) judge();
+}
+function erase() {
+  if (phase !== 'play' || paused() || !r.order.length) return;
+  const i = r.order.pop();
+  r.typed[i] = '';
+  r.cur = null;
+  spinReel(i);
+  draw();
+}
+function clearTyped() {
+  for (const i of r.order) { r.typed[i] = ''; spinReel(i); }
+  r.order = [];
+  r.cur = null;
+}
+/// `byReel` is when a stopping reel filled the last gap. The player didn't enter that word, so it's free.
+function judge(byReel) {
+  const guess = r.typed.map((_, i) => letter(i)).join('');
+  if (guess === r.word) return finish(true);
+  clearTyped();
+  if (!byReel) {
+    led(`Not ${guess.toUpperCase()}. Lost 3 seconds`);
+    $('reels').classList.remove('shake'); void $('reels').offsetWidth; $('reels').classList.add('shake');
+    click(90);
+    spend(PENALTY);
+  }
+  if (phase === 'play') draw();
+}
+function tapReel(i) {
+  if (phase !== 'play' || r.open[i]) return;
+  if (r.nudging) {
+    r.nudging = false;
+    if (hidden().length < 2) { led('Only one letter left'); return draw(); }
+    g.powers.nudge--;
+    led('Nudged');
+    reveal(i);
+    if (phase === 'play') plan();
+    return;
+  }
+  if (r.typed[i]) { r.typed[i] = ''; r.order = r.order.filter(k => k !== i); spinReel(i); }
+  r.cur = i;
+  draw();
+}
+
+// ---- Power-ups
+const given = () => r.open.filter(Boolean).length - 1;
+function canUse(p) {
+  if (phase !== 'play' || !g.powers[p]) return false;
+  return p === 'freeze' ? !r.frozen : p === 'slow' ? !r.slow : p === 'double' ? !r.double && !given() : hidden().length > 1;
+}
+function usePower(p) {
+  if (!canUse(p) || paused()) return;
+  if (p === 'nudge') { r.nudging = !r.nudging; led(r.nudging ? 'Tap a reel to stop it' : 'Fill in the word'); return draw(); }
+  g.powers[p]--;
+  if (p === 'freeze') { r.frozen = POWER_TIME; led('Clock frozen'); }
+  if (p === 'double') { r.double = true; led('Double points this round'); }
+  if (p === 'slow') { r.slow = POWER_TIME; led('3 letters on each reel'); refreshReels(); }
+  click(700);
+  draw();
+}
+
+// ---- Ending a round
+function finish(won) {
+  const mine = r.typed.filter(Boolean).length;
+  const points = won ? mine * r.rule.pts * (r.double ? 2 : 1) : 0;
+  phase = 'result';
+  r.nudging = false;
+  r.cur = null;
+  g.score += points;
+  g.results.push({word: r.word, points});
+  const prize = won && r.left >= r.total / 2 && hasNext() ? pick(Object.keys(POWERS)) : null;
+  if (prize) g.powers[prize]++;
+  led(won ? `${mine} ${mine === 1 ? 'letter' : 'letters'}${r.double ? ', doubled' : ''}: +${points}` : `Time's up. No points`);
+  if (won) { [520, 660, 780].forEach((f, i) => setTimeout(click, i * 110, f)); cheer(`${Date.now()}`, ['#d9302c', '#f5c518', '#fbf8ef'], 150); }
+  const more = hasNext();
+  $('panel').innerHTML = `<h2>${won ? 'You got it!' : 'The reels beat you'}</h2>` +
+    (prize ? `<p>Fast solve! You win:</p><div id="prize"></div>` : `<p>${won ? 'Solve it with half your time left to win a power-up.' : `The word was ${r.word.toUpperCase()}.`}</p>`) +
+    (g.round === BONUS - 1 ? `<p>${more ? 'Bonus round unlocked!' : 'Solve 2 rounds to unlock the bonus round.'}</p>` : '');
+  if (prize) roll(prize);
+  $('main').textContent = !more ? 'See final score' : g.round + 1 === BONUS ? 'Play bonus round' : 'Next word';
+  draw();
+  drawClock();
+}
+/// The bonus reel: runs through the power-ups, then stops on yours.
+function roll(prize) {
+  const e = $('prize'), names = Object.keys(POWERS), show = p => { e.innerHTML = icon(p) + POWERS[p]; };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return show(prize);
+  let n = 0;
+  const go = () => {
+    if (!e.isConnected) return;
+    if (++n > 12) { show(prize); return click(900); }
+    show(names[n % 4]);
+    setTimeout(go, 45 + n * 9);
+  };
+  go();
+}
+function gameOver() {
+  phase = 'end';
+  const record = g.score > save.best;
+  if (record) { save.best = g.score; keep(); cheer(`${Date.now()}`, ['#d9302c', '#f5c518', '#fbf8ef'], 100); }
+  $('panel').innerHTML = `<h2>${g.score.toLocaleString()} points</h2><p>${record ? 'New best score!' : `Your best is ${save.best.toLocaleString()}.`}</p><ul>` +
+    g.results.map((x, i) => `<li><span>${i === BONUS ? 'Bonus: ' : ''}${x.word.toUpperCase()}</span><span>${x.points}</span></li>`).join('') + '</ul>';
+  $('main').textContent = 'Play again';
+  led('Game over');
+  draw();
+}
+function home() {
+  phase = 'home';
+  $('panel').innerHTML = `<h2>Beat the reels</h2><p>Fill in the word before the reels stop on it. Every letter you get yourself is 100 points.</p>`;
+  $('main').textContent = 'Spin';
+  led('3 rounds, then a bonus');
+  r = null;
+  $('reels').innerHTML = [...'word'].map(c => `<div class="reel land"><b>${c}</b></div>`).join('');
+  draw();
+  drawClock();
+}
+
+// ---- Drawing
+const led = text => { $('led').textContent = text; };
+function build() {
+  $('reels').innerHTML = '';
+  r.reels = [...r.word].map((_, i) => {
+    const b = document.createElement('button');
+    b.onclick = () => tapReel(i);
+    $('reels').append(b);
+    return b;
+  });
+  r.word.split('').forEach((_, i) => i ? spinReel(i) : land(i));
+}
+function spinReel(i) {
+  const slow = r.slow > 0, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (slow) r.three ??= [];
+  // Slow reels show the right letter and two wrong ones.
+  const list = slow ? r.three[i] ??= shuffle([r.word[i], ...shuffle([...ABC].filter(c => c !== r.word[i])).slice(0, 2)]) : shuffle([...ABC]);
+  const show = still ? slow ? list : ['?'] : [...list, list[0]];
+  r.reels[i].className = 'reel spin' + (slow ? ' slow' : '');
+  r.reels[i].innerHTML = `<div class="strip" style="--n:${list.length};--t:${slow ? 2.1 : 1.5 + Math.random() * .6}s">${show.map(c => `<b>${c}</b>`).join('')}</div>`;
+}
+function refreshReels() {
+  if (!r.slow) r.three = null;
+  r.typed.forEach((_, i) => { if (!letter(i)) spinReel(i); });
+}
+function land(i) {
+  r.reels[i].className = 'reel land';
+  r.reels[i].innerHTML = `<b>${letter(i)}</b>`;
+}
+function draw() {
+  const play = phase === 'play';
+  title('Word Slots', '');
+  $('round').textContent = !g ? '1 of 3' : g.round === BONUS ? 'Bonus' : `${g.round + 1} of 3`;
+  $('score').textContent = (g?.score || 0).toLocaleString();
+  $('best').textContent = save.best.toLocaleString();
+  $('keys').hidden = !play;
+  $('panel').hidden = $('go').hidden = play;
+  $('powers').hidden = phase === 'home' || phase === 'end';
+  $('pause').hidden = !play;
+  $('cab').classList.toggle('cold', play && r.frozen > 0);
+  $('cab').classList.toggle('won', phase === 'result' && g.results.at(-1).points > 0);
+  $('reels').classList.toggle('picking', play && r.nudging);
+  for (const p in POWERS) {
+    const b = $('p-' + p);
+    b.disabled = !canUse(p);
+    b.classList.toggle('on', play && (p === 'freeze' && r.frozen > 0 || p === 'slow' && r.slow > 0 || p === 'double' && r.double || p === 'nudge' && r.nudging));
+    b.querySelector('em').textContent = g?.powers[p] ?? 1;
+    b.setAttribute('aria-label', `${POWERS[p]}, ${g?.powers[p] ?? 1} left`);
+  }
+  if (!r) return;
+  const at = play ? slot() : -1;
+  r.reels.forEach((b, i) => {
+    b.classList.toggle('mine', !r.open[i] && !!r.typed[i]);
+    b.classList.toggle('cur', i === at && !r.nudging);
+    b.setAttribute('aria-label', `Letter ${i + 1}: ${letter(i) ? letter(i).toUpperCase() : r.slow ? 'one of ' + r.three[i].join(', ').toUpperCase() : 'spinning'}`);
+  });
+}
+function drawClock() {
+  const part = r ? r.left / r.total : 1, secs = r ? Math.ceil(r.left / 1000) : ROUNDS[0].secs;
+  if ($('secs').textContent !== String(secs)) $('secs').textContent = secs;
+  const lit = Math.ceil(part * BULBS);
+  [...$('bulbs').children].forEach((b, i) => b.classList.toggle('on', i < lit));
+}
+
+// ---- Sound. Off until it's turned on in the menu.
+let audio = null;
+function click(freq) {
+  if (!save.sound) return;
+  try {
+    audio ??= new AudioContext();
+    audio.resume();
+    const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    v.gain.setValueAtTime(.18, t);
+    v.gain.exponentialRampToValueAtTime(.001, t + .13);
+    o.connect(v).connect(audio.destination);
+    o.start(t);
+    o.stop(t + .14);
+  } catch {}
+}
+
+// ---- Buttons
+$('bulbs').innerHTML = '<i></i>'.repeat(BULBS);
+for (const p in POWERS) {
+  const b = document.createElement('button');
+  b.id = 'p-' + p;
+  b.innerHTML = `${icon(p)}${POWERS[p]}<em></em>`;
+  b.onclick = () => usePower(p);
+  $('powers').append(b);
+}
+['qwertyuiop', 'asdfghjkl', 'zxcvbnm<'].forEach(line => {
+  const row = document.createElement('div');
+  for (const ch of line) {
+    const b = document.createElement('button'), del = ch === '<', hit = () => del ? erase() : type(ch);
+    b.innerHTML = `<span>${del ? icon('del') : ch}</span>`;
+    if (del) { b.className = 'del'; b.setAttribute('aria-label', 'Delete'); }
+    // Pressing down counts, so fast typing isn't lost. A click with no press comes from a keyboard or screen reader.
+    b.onpointerdown = e => { if (e.button === 0) hit(); };
+    b.onclick = e => { if (e.detail === 0) hit(); };
+    row.append(b);
+  }
+  $('keys').append(row);
+});
+addEventListener('keydown', e => {
+  if (phase !== 'play' || paused() || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[a-z]$/i.test(e.key)) type(e.key.toLowerCase());
+  else if (e.key === 'Backspace') { e.preventDefault(); erase(); }
+});
+document.addEventListener('touchstart', () => {}, {passive: true}); // Lets keys show as pressed on iPhone.
+$('main').onclick = () => phase === 'result' ? hasNext() ? nextRound() : gameOver() : newGame();
+
+// The game waits while a menu is open or the page is out of sight, with the letters covered.
+function cover() { document.body.classList.toggle('paused', phase === 'play' && paused()); }
+function openMenu() {
+  $('mh').textContent = phase === 'play' ? 'Paused' : 'Menu';
+  $('close').textContent = phase === 'play' ? 'Resume' : 'Close';
+  $('new').hidden = phase === 'home';
+  if (!$('menu').open) $('menu').showModal();
+  cover();
+}
+$('pause').onclick = $('more').onclick = openMenu;
+$('new').onclick = () => { $('menu').close(); newGame(); };
+$('help').onclick = () => { $('how').showModal(); $('menu').close(); };
+$('sound').checked = save.sound;
+$('sound').onchange = e => { save.sound = e.target.checked; keep(); click(520); };
+document.querySelectorAll('dialog').forEach(d => {
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.done')) d.close(); });
+  d.addEventListener('close', cover);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play' && !$('how').open) openMenu(); else cover(); });
+document.querySelectorAll('[data-icon]').forEach(e => e.insertAdjacentHTML('afterbegin', icon(e.dataset.icon)));
+$('theme').onclick = () => { store('theme', isDark() ? 'light' : 'dark'); applyTheme(); };
+applyTheme();
+home();
+requestAnimationFrame(now => { before = now; tick(now); });
+
+// ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
+const BUILD = 1; // Raise this with every change.
+let checked = 0;
+async function update() {
+  if (Date.now() - checked < 60000) return;
+  checked = Date.now();
+  try {
+    const text = await (await fetch(`${location.pathname}?check=${checked}`, {cache: 'no-store'})).text();
+    const latest = +(/const BUILD = (\d+);/.exec(text)?.[1] || 0);
+    // Never in the middle of a game, and only once for each version.
+    if (latest <= BUILD || phase === 'play' || phase === 'result' || sessionStorage.getItem('tried-slots') === String(latest)) return;
+    sessionStorage.setItem('tried-slots', latest);
+    location.replace(`${location.pathname}?v=${latest}`);
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+update();
+</script>
+</body>
+</html>
