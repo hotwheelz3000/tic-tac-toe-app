@@ -71,7 +71,7 @@ const $ = id => document.getElementById(id);
 const W = 1206, H = 1330, COLS = 7, ROWS = 6, STEP = 156, R = 64;
 const LEFT = 57, TOP = 340; // Outer corner of the first hole's square.
 const EMPTY = '-'.repeat(COLS * ROWS);
-const HOVER = 238;
+const START = 238; // Pieces start above the board and slide down behind it.
 const cx = i => LEFT + (i % COLS + .5) * STEP, cy = i => TOP + (Math.floor(i / COLS) + .5) * STEP;
 const SWATCHES = [['Red','#d9302c'],['Yellow','#f5c518'],['Orange','#f5821f'],['Green','#3f8f3a'],['Teal','#16a3a3'],['Blue','#1f6feb'],['Purple','#7a3fd1'],['Pink','#f0479b']];
 const LINES = [];
@@ -108,7 +108,7 @@ function set(change, undoable) {
   if (!live) store(SAVED, s);
   const added = [...s.cells].flatMap((m, i) => m !== '-' && before[i] === '-' ? [i] : []);
   const removed = [...before].some((m, i) => m !== '-' && s.cells[i] === '-');
-  if (added.length === 1 && !removed) drop(added[0]); else if (s.cells !== before) fall = null;
+  if (added.length === 1 && !removed) { if (added[0] !== live?.shownAt) drop(added[0]); } else if (s.cells !== before) fall = null;
   draw();
 }
 
@@ -161,6 +161,8 @@ function piece(x, y, color) {
   ctx.strokeStyle = shade(color, -.3); ctx.beginPath(); ctx.arc(x, y, r * .68, 0, 7); ctx.stroke();
   ctx.strokeStyle = shade(color, .38); ctx.beginPath(); ctx.arc(x, y + 4, r * .68, .5, 2.6); ctx.stroke();
 }
+/// The board with the piece you've picked in it, which only this phone can see until it's locked in.
+const shown = () => live?.pick != null ? place(s.cells, landing(s.cells, live.pick), live.role) : s.cells;
 function paint(final) {
   const wins = live?.pick != null ? [] : winning(s.cells);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
@@ -168,16 +170,10 @@ function paint(final) {
   ctx.font = '800 118px "Avenir Next", Futura, "Century Gothic", system-ui, sans-serif';
   ctx.fillText('FOUR IN A ROW', W / 2, 130, 1080);
   ctx.fillStyle = '#efe7dd'; ctx.fillRect(LEFT, TOP, COLS * STEP, ROWS * STEP);
-  [...s.cells].forEach((m, i) => {
+  [...shown()].forEach((m, i) => {
     if (m !== '-') piece(cx(i), !final && fall?.i === i ? fall.y : cy(i), s[m]);
   });
-  const col = live?.pick;
-  if (col != null && !final) {
-    const i = landing(s.cells, col);
-    if (i >= 0) { ctx.globalAlpha = .4; piece(cx(i), cy(i), s[live.role]); ctx.globalAlpha = 1; }
-  }
   ctx.drawImage(wood, 0, 0);
-  if (col != null && !final) piece(cx(col), HOVER, s[live.role]);
   if (!fall || final) for (const l of wins) {
     ctx.lineCap = 'round'; ctx.strokeStyle = '#fff';
     ctx.lineWidth = 11;
@@ -186,15 +182,17 @@ function paint(final) {
     ctx.beginPath(); ctx.moveTo(cx(l[0]), cy(l[0])); ctx.lineTo(cx(l[3]), cy(l[3])); ctx.stroke();
   }
 }
-let fall = null; // {i, y} while a piece drops.
+let fall = null; // {i, y} while a piece slides down.
+let missed = null; // A piece that landed while the page was out of sight. It slides when you're back.
 function drop(i) {
+  missed = document.hidden ? i : null;
   if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { fall = null; return; }
-  const mine = fall = {i, y: HOVER}, from = HOVER, to = cy(i), start = performance.now();
-  const down = 160 + 260 * Math.sqrt((to - from) / 1000), up = 170;
+  const mine = fall = {i, y: START}, from = START, to = cy(i), start = performance.now();
+  const down = 200 + 520 * Math.sqrt((to - from) / 1000), up = 240;
   const step = now => {
     if (fall !== mine) return;
     const t = now - start;
-    if (t < down) mine.y = from + (to - from) * Math.max(0, t / down) ** 2;
+    if (t < down) mine.y = from + (to - from) * Math.max(0, t / down) ** 1.7;
     else if (t < down + up) { const b = (t - down) / up; mine.y = to - (to - from) * .06 * 4 * b * (1 - b); }
     else { fall = null; return paint(); }
     paint();
@@ -238,9 +236,10 @@ function draw() {
     row.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === s[m]));
     row.querySelector('input').value = s[m];
   }
+  const cells = shown();
   [...$('cols').children].forEach((b, c) => {
     const list = [];
-    for (let r = ROWS - 1; r >= 0; r--) { const m = s.cells[r * COLS + c]; if (m !== '-') list.push(nameOf(m)); }
+    for (let r = ROWS - 1; r >= 0; r--) { const m = cells[r * COLS + c]; if (m !== '-') list.push(nameOf(m)); }
     b.setAttribute('aria-label', `Column ${c + 1}: ${list.length ? list.join(', ') + ' from the bottom' : 'empty'}`);
   });
 }
@@ -292,7 +291,8 @@ async function copy(text) {
   catch { prompt('Copy this link and send it:', text); }
 }
 function shareGame() {
-  const url = location.origin + location.pathname + gameHash();
+  const i = live.shownAt ?? -1;
+  const url = location.origin + location.pathname + gameHash() + (i >= 0 ? '.' + i : '');
   if (matchMedia('(pointer: coarse)').matches && navigator.share) share({url});
   else copy(url);
 }
@@ -324,7 +324,7 @@ function takeSide(side) {
 }
 $('side').onclick = () => {
   if (live.sending) return say('Your move is still sending.');
-  live.pick = null;
+  live.pick = live.shownAt = fall = null;
   takeSide(other(live.role));
   draw();
 };
@@ -339,7 +339,7 @@ function leave() {
   draw();
 }
 /// Opens a live game. `game` is passed only by the person starting it.
-async function join(id, side, game) {
+async function join(id, side, game, last) {
   if (live?.id === id) return;
   picking = false;
   leave();
@@ -359,15 +359,19 @@ async function join(id, side, game) {
       if (!g) return gone("That game wasn't found. Ask for a new link.");
       if (!okCells(g.cells) || !/^[xo]$/.test(g.next)) return gone("That game can't be opened.");
       const first = !mine.game;
+      if (!first && g.n !== mine.game.n) mine.shownAt = null;
       mine.game = g;
       if (mine.pick != null && !canPlay(mine.pick)) mine.pick = null;
       const change = {cells: g.cells, next: g.next, x: okHex(g.x) ? g.x : s.x, o: okHex(g.o) ? g.o : s.o};
       if (first) s = {...s, cells: g.cells};
       set(change);
+      // The link says which piece your friend just played, so it can slide in as you open it.
+      if (first && g.cells[last] === other(mine.role) && g.next === mine.role && (last < COLS || g.cells[last - COLS] === '-')) drop(last);
       // A move that was locked in when the page closed, but never made it, goes out now.
       const left = first && stored(UNSENT);
       if (left && left.id === id && left.n === g.n && left.side === mine.role && left.i === landing(g.cells, left.i % COLS) && canPlay(left.i % COLS)) {
         mine.pick = left.i % COLS;
+        mine.shownAt = left.i;
         lockIn();
       }
     }, () => gone("That game can't be opened.")));
@@ -385,6 +389,9 @@ function playLive(c) {
   // Only picked for now: it can move until Share game link locks it in.
   live.pick = live.pick === c ? null : c;
   live.stuck = false;
+  if (live.pick == null) fall = null;
+  live.shownAt = live.pick == null ? null : landing(g.cells, c);
+  if (live.pick != null) drop(live.shownAt);
   draw();
 }
 /// Sends the picked move, and keeps at it until the database has it.
@@ -416,7 +423,10 @@ const reconnect = () => { if (live?.db) live.db.reconnect(); };
 let hidden = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hidden = Date.now();
-  else if (Date.now() - hidden > 2000) reconnect();
+  else {
+    if (missed != null) drop(missed);
+    if (Date.now() - hidden > 2000) reconnect();
+  }
 });
 addEventListener('online', reconnect);
 
@@ -446,8 +456,8 @@ $('main').onclick = () => {
   }).catch(() => say("Couldn't start the rematch. Try again."));
 };
 function openHash() {
-  const m = /#g=([A-Za-z0-9]{20,40})(?:\.([xo]))?/.exec(location.hash);
-  if (m) join(m[1], m[2]);
+  const m = /#g=([A-Za-z0-9]{20,40})(?:\.([xo])(?:\.(\d+))?)?/.exec(location.hash);
+  if (m) join(m[1], m[2], null, m[3] && +m[3]);
 }
 addEventListener('hashchange', openHash);
 draw();
