@@ -509,6 +509,24 @@ $('main').onclick = () => {
 
 openHash();
 draw();
+
+// ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
+const BUILD = 6; // Raise this with every change.
+let checked = 0;
+async function update() {
+  if (Date.now() - checked < 60000) return;
+  checked = Date.now();
+  try {
+    const text = await (await fetch(`${location.pathname}?check=${checked}`, {cache: 'no-store'})).text();
+    const latest = +(/const BUILD = (\d+);/.exec(text)?.[1] || 0);
+    // Never in the middle of a move, and only once for each version.
+    if (latest <= BUILD || picking || live?.pick != null || live?.sending || live?.starting || sessionStorage.getItem('tried') === String(latest)) return;
+    sessionStorage.setItem('tried', latest);
+    location.replace(`${location.pathname}?v=${latest}${location.hash}`);
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+update();
 </script>
 </body>
 </html>

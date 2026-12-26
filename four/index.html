@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 button:disabled{opacity:.3;cursor:default}
 :focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
 .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 16px}
-.top>button{min-height:44px;font-weight:600;justify-self:start}
+.top>button{white-space:nowrap;min-height:44px;font-weight:600;justify-self:start}
 .top>#new{justify-self:end;grid-column:3}
 #status{font-weight:700;text-align:center;padding:0 8px;grid-column:2}
 .board{position:relative;aspect-ratio:1206/1330}
@@ -208,6 +208,7 @@ function draw() {
   const g = live?.game, w = winning(s.cells)[0], done = over(s.cells), role = live?.role;
   let text;
   if (picking) text = 'Pick your color';
+  else if (live?.problem) text = "Link didn't work";
   else if (live && !g) text = 'Opening game…';
   else if (live?.stuck) text = "Your move hasn't sent yet";
   else if (live?.sending) text = 'Sending…';
@@ -217,17 +218,17 @@ function draw() {
   else if (w) text = !live ? `${nameOf(s.cells[w[0]])} wins!` : s.cells[w[0]] === role ? 'You win!' : 'You lose';
   else if (done) text = "It's a tie!";
   else if (live) text = s.next === role ? `Your turn: ${nameOf(role)}` : `Waiting for ${nameOf(s.next)}`;
-  else text = `${nameOf(s.next)}'s turn`;
+  else text = `One phone: ${nameOf(s.next)}`;
   $('status').textContent = text;
   document.title = live ? `${text} | Four in a Row` : 'Four in a Row';
   $('undo').hidden = !!live || picking;
   $('undo').disabled = !past.length;
   $('new').textContent = picking ? 'Cancel' : live ? 'Leave' : 'New game';
-  $('main').textContent = picking ? `Play as ${nameOf('x')}` : !live ? 'New game link' : live.stuck ? 'Try again' : g && over(g.cells) ? 'Rematch' : 'Share game link';
-  $('main').disabled = !!live && !g;
+  $('main').textContent = picking ? `Play as ${nameOf('x')}` : !live || live.problem ? 'New game link' : live.stuck ? 'Try again' : g && over(g.cells) ? 'Rematch' : 'Share game link';
+  $('main').disabled = !!live && !g && !live.problem;
   $('second').hidden = !picking;
   $('second').textContent = `Play as ${nameOf('o')}`;
-  $('side').hidden = !live;
+  $('side').hidden = !live || !!live.problem;
   if (live) $('side').textContent = `You're ${nameOf(role)}. Switch`;
   for (const m of ['x', 'o']) {
     const row = $('r' + m);
@@ -360,16 +361,27 @@ async function join(id, side, game, last) {
   takeSide(game ? side : sideOf(id) || side || 'o');
   s = {...s, cells: EMPTY};
   draw();
-  const gone = text => { if (live === mine) { leave(); say(text); } };
+  // The board stays locked, so nobody plays on one their friend can't see. If the game
+  // turns up after all, such as when the link was opened a moment too early, it opens.
+  const gone = text => {
+    if (live !== mine) return;
+    mine.game = mine.pick = mine.shownAt = fall = null;
+    mine.starting = false;
+    mine.problem = text;
+    s = {...s, cells: EMPTY};
+    draw();
+    say(text);
+  };
   try {
     const db = mine.db = packed(await import('../live.js?v=3'));
     if (live !== mine) return;
-    if (game) db.create(id, game).then(() => { mine.starting = false; if (live === mine) draw(); }, () => gone("Couldn't start the game. Try again."));
+    if (game) db.create(id, game).then(() => { mine.starting = false; solo = {...solo, cells: EMPTY, next: 'x'}; if (live === mine) draw(); }, () => gone("Couldn't start the game. Try again."));
     mine.stop.push(db.watch(id, g => {
       if (live !== mine) return;
-      if (!g) return gone("That game wasn't found. Ask for a new link.");
+      if (!g) return gone("That link didn't work. Start a new game.");
       if (!okCells(g.cells) || !/^[xo]$/.test(g.next)) return gone("That game can't be opened.");
       const first = !mine.game;
+      mine.problem = null;
       if (!first && g.n !== mine.game.n) mine.shownAt = null;
       mine.game = g;
       if (mine.pick != null && !canPlay(mine.pick)) mine.pick = null;
@@ -394,6 +406,7 @@ async function join(id, side, game, last) {
 const canPlay = c => live.game.next === live.role && landing(live.game.cells, c) >= 0 && !over(live.game.cells);
 function playLive(c) {
   const g = live.game;
+  if (live.problem) return say(live.problem);
   if (!g || live.sending || over(g.cells)) return;
   if (g.next !== live.role) return say(`It's ${nameOf(g.next)}'s turn.`);
   if (landing(g.cells, c) < 0) return say('That column is full.');
@@ -442,13 +455,21 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('online', reconnect);
 
 /// Whoever starts picks a color and goes first. The link they send opens as the other one.
+/// If they've already dropped one piece, it comes along, and can still be moved.
 function startGame(side) {
+  const pieces = [...s.cells].flatMap((m, i) => m === '-' ? [] : [i]);
   join(randomId(), side, {cells: EMPTY, next: side, x: s.x, o: s.o, n: 1});
   shareGame();
+  if (pieces.length === 1) {
+    live.pick = pieces[0] % COLS;
+    live.shownAt = pieces[0];
+    draw();
+  }
 }
 $('second').onclick = () => startGame('o');
 $('main').onclick = () => {
   if (picking) return startGame('x');
+  if (live?.problem) leave();
   if (!live) { picking = true; return draw(); }
   if (live.stuck) {
     if (!live.sending) return lockIn();
@@ -473,6 +494,24 @@ function openHash() {
 addEventListener('hashchange', openHash);
 draw();
 openHash();
+
+// ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
+const BUILD = 6; // Raise this with every change.
+let checked = 0;
+async function update() {
+  if (Date.now() - checked < 60000) return;
+  checked = Date.now();
+  try {
+    const text = await (await fetch(`${location.pathname}?check=${checked}`, {cache: 'no-store'})).text();
+    const latest = +(/const BUILD = (\d+);/.exec(text)?.[1] || 0);
+    // Never in the middle of a move, and only once for each version.
+    if (latest <= BUILD || picking || live?.pick != null || live?.sending || live?.starting || sessionStorage.getItem('tried') === String(latest)) return;
+    sessionStorage.setItem('tried', latest);
+    location.replace(`${location.pathname}?v=${latest}${location.hash}`);
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+update();
 </script>
 </body>
 </html>
