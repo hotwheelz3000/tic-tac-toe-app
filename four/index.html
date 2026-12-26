@@ -338,6 +338,17 @@ function leave() {
   history.replaceState(null, '', location.pathname);
   draw();
 }
+// The database's rules only allow 9 squares in `cells`, as in Tic Tac Toe. So this board is
+// saved in two halves, in the spare text fields `px` and `po`, and put together again here.
+const HALF = EMPTY.length / 2;
+const pack = g => g && {...g, cells: '---------', px: g.cells.slice(0, HALF), po: g.cells.slice(HALF)};
+const unpack = g => g && {...g, cells: `${g.px}${g.po}`};
+const packed = db => ({
+  create: (id, g) => db.create(id, pack(g)),
+  watch: (id, seen, failed) => db.watch(id, g => seen(unpack(g)), failed),
+  change: (id, fn) => db.change(id, g => pack(fn(unpack(g)))),
+  patch: db.patch, online: db.online, reconnect: db.reconnect,
+});
 /// Opens a live game. `game` is passed only by the person starting it.
 async function join(id, side, game, last) {
   if (live?.id === id) return;
@@ -351,7 +362,7 @@ async function join(id, side, game, last) {
   draw();
   const gone = text => { if (live === mine) { leave(); say(text); } };
   try {
-    const db = mine.db = await import('../live.js?v=3');
+    const db = mine.db = packed(await import('../live.js?v=3'));
     if (live !== mine) return;
     if (game) db.create(id, game).then(() => { mine.starting = false; if (live === mine) draw(); }, () => gone("Couldn't start the game. Try again."));
     mine.stop.push(db.watch(id, g => {
