@@ -13,8 +13,10 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="../ui.css?v=7">
 <script src="../ui.js?v=7"></script>
-<script src="words.js?v=1"></script>
+<script src="words.js?v=2"></script>
 <style>
+main{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
+main>*{flex:none}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:2px 16px 10px;text-align:center}
 .stats div{background:var(--card);border-radius:16px;padding:7px 4px}
 .stats small{display:block;font-size:14px;color:var(--soft)}
@@ -29,7 +31,7 @@
 .won .bulbs i:nth-child(odd){animation-direction:alternate-reverse}
 @keyframes blink{from{background:#7d1512}to{background:#ffd84a}}
 #secs{min-width:34px;text-align:right;color:#fff;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
-.reels{--h:104px;display:flex;justify-content:center;gap:6px;padding:9px;border-radius:16px;background:#17181a}
+.reels{--h:clamp(80px,17dvh,150px);display:flex;justify-content:center;gap:6px;padding:9px;border-radius:16px;background:#17181a}
 .reel{position:relative;flex:1;max-width:76px;height:var(--h);overflow:hidden;border-radius:9px;background:#fbf8ef;color:#17181a;font-size:44px;font-weight:700;text-transform:uppercase}
 .reel::after{content:"";position:absolute;inset:0;border-radius:9px;background:linear-gradient(#0008,#0000 28%,#0000 72%,#0008);pointer-events:none}
 .reel b{display:grid;place-items:center;height:var(--h)}
@@ -44,14 +46,14 @@
 .shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 #led{display:grid;place-items:center;min-height:36px;margin-top:10px;padding:4px 10px;border-radius:11px;background:#3a0a09;color:#ffd84a;font-weight:700;text-align:center}
-.powers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 16px 8px}
+.powers{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:12px 16px 8px}
 .powers button{position:relative;display:grid;justify-items:center;gap:2px;padding:7px 2px 6px;border-radius:15px;background:var(--btn);font-size:14px;font-weight:700}
 .powers button:disabled{opacity:.4}
 .powers button.on{box-shadow:inset 0 0 0 2.5px var(--ink);opacity:1}
 .powers em{position:absolute;top:4px;right:7px;font-style:normal;color:var(--soft)}
-.keys{padding:0 5px calc(4px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
-.keys div{display:flex;justify-content:center}
-.keys button{flex:0 1 10%;height:52px;padding:3px 2.5px;font-size:21px;font-weight:700;text-transform:uppercase}
+.keys{flex:1 0 auto!important;display:flex;flex-direction:column;padding:0 5px calc(6px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+.keys div{flex:1;min-height:45px;max-height:104px;display:flex;justify-content:center}
+.keys button{flex:0 1 10%;height:auto;padding:3px 2.5px;font-size:24px;font-weight:700;text-transform:uppercase}
 .keys button span{display:grid;place-items:center;height:100%;border-radius:9px;background:var(--btn)}
 .keys button:active span{background:var(--main);color:var(--mainink)}
 .keys .del{flex-basis:15%}
@@ -61,8 +63,21 @@
 #panel ul{list-style:none;margin:8px 0;padding:0}
 #panel li{display:flex;justify-content:space-between;padding:9px 14px;margin-bottom:6px;border-radius:13px;background:var(--card);font-weight:700}
 #prize{display:inline-flex;align-items:center;gap:8px;margin:4px 0;padding:9px 16px;border-radius:14px;background:#ffd84a;color:#17181a;font-weight:700}
-#how p{margin:0 0 10px}
-@media (max-height:640px){main{padding-bottom:4px}.reels{--h:80px}.keys button{height:45px}.powers{padding-top:8px}.reel{font-size:38px}.stats b{font-size:18px}}
+.two span:last-child{display:flex}
+.two em{font-style:normal;width:76px;text-align:right}
+.two .total{background:var(--main);color:var(--mainink)}
+#splash{flex:1 0 auto;padding:2px 16px 8px}
+#splash .cab{margin:0 0 14px;padding:10px}
+#splash .reels{--h:76px}
+#note{margin:0 0 12px;padding:11px 14px;border-radius:15px;background:#ffd84a;color:#17181a;font-weight:700;text-align:center}
+.rules h2{margin:14px 0 6px;font-size:19px}
+.rules ul{list-style:none;margin:0;padding:0}
+.rules li{display:flex;align-items:center;gap:12px;padding:8px 12px;margin-bottom:6px;border-radius:14px;background:var(--card)}
+.rules li>b{flex:none;display:grid;place-items:center;width:58px;min-height:34px;border-radius:9px;background:#ffd84a;color:#17181a}
+.rules li>b.r{background:#c42a25;color:#fff}
+.rules li>b.i{background:var(--btn);color:var(--ink)}
+dialog .rules li{background:var(--on)}
+@media (max-height:640px){.keys div{min-height:38px}.stats{padding-bottom:7px}#led{margin-top:7px;min-height:32px}.clock{padding-bottom:6px}.powers{padding-top:8px}.reel{font-size:38px}.stats b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.strip,.land b,.shake,.won .bulbs i{animation:none}.reel.slow .strip b{height:calc(var(--h)/3);font-size:22px}}
 </style>
 </head>
@@ -73,7 +88,12 @@
     <h1 id="title"></h1>
     <div><button id="theme" class="ib"></button><button id="more" class="ib" data-icon="more" aria-label="More"></button></div>
   </div>
-  <div class="stats"><div><small>Round</small><b id="round"></b></div><div><small>Score</small><b id="score"></b></div><div><small>Best</small><b id="best"></b></div></div>
+  <div id="splash">
+    <div class="cab"><div class="reels" aria-hidden="true"><div class="reel"><b>W</b></div><div class="reel mine"><b>O</b></div><div class="reel mine"><b>R</b></div><div class="reel"><b>D</b></div></div></div>
+    <p id="note" role="status"></p>
+    <div class="rules"></div>
+  </div>
+  <div class="stats" id="stats"><div><small>Round</small><b id="round"></b></div><div><small>Score</small><b id="score"></b></div><div><small id="bestl">Best</small><b id="best"></b></div></div>
   <div class="cab" id="cab">
     <div class="clock"><div class="bulbs" id="bulbs" aria-hidden="true"></div><div id="secs" role="timer" aria-label="Seconds left"></div></div>
     <div class="reels" id="reels"></div>
@@ -82,10 +102,11 @@
   <div class="powers" id="powers"></div>
   <div class="keys" id="keys"></div>
   <div id="panel"></div>
-  <div class="go" id="go"><button id="main"></button></div>
+  <div class="go" id="go"><button id="main"></button><button id="second" class="b2"></button><div id="msg" role="status"></div></div>
   <dialog id="menu" aria-labelledby="mh">
     <h2 id="mh">Menu</h2>
     <button class="item" id="new">New game</button>
+    <button class="item" id="friend"></button>
     <button class="item" id="help">How to play</button>
     <label class="item">Sound <input type="checkbox" id="sound"></label>
     <a class="item" href="../">Play Tic Tac Toe</a>
@@ -94,12 +115,7 @@
   </dialog>
   <dialog id="how" aria-labelledby="hh">
     <h2 id="hh">How to play</h2>
-    <p>You get the first letter. Fill in the rest while the reels spin.</p>
-    <p>As time runs down, reels stop on their letters. You score 100 for each letter you fill in yourself, and nothing for the ones the reels give you.</p>
-    <p>A wrong word costs 3 seconds. If the reels finish the word, you get no points that round.</p>
-    <p>Solve 2 of the 3 rounds to unlock the 6-letter bonus round, where letters are worth 200.</p>
-    <p><b>Freeze</b> stops the clock for 5 seconds. <b>Nudge</b> gives you a letter you pick. <b>Double</b> doubles the round, if you use it before a reel stops. <b>Slow</b> cuts each reel to 3 letters for 5 seconds.</p>
-    <p>Solve a word with half your time left to win another power-up.</p>
+    <div class="rules"></div>
     <button class="done">Got it</button>
   </dialog>
 </main>
@@ -107,6 +123,20 @@
 'use strict';
 const ROUNDS = [{len: 4, secs: 30, pts: 100}, {len: 4, secs: 28, pts: 100}, {len: 5, secs: 26, pts: 100}, {len: 6, secs: 24, pts: 200}];
 const BONUS = 3, PENALTY = 3000, POWER_TIME = 5000, BULBS = 12, ABC = 'abcdefghijklmnopqrstuvwxyz';
+const RULES = `<h2>How it works</h2><ul>
+  <li><b>W _ _ _</b><span>You get the first letter. Fill in the rest while the reels spin.</span></li>
+  <li><b>+100</b><span>For each letter you fill in yourself. Letters the reels give you are worth nothing.</span></li>
+  <li><b class="r">0</b><span>If the reels finish the word before you do, you get no points that round.</span></li>
+  <li><b class="r">-3 sec</b><span>For each wrong word.</span></li></ul>
+  <h2>Rounds</h2><ul>
+  <li><b>1 to 3</b><span>Words with 4, 4 and 5 letters.</span></li>
+  <li><b>Bonus</b><span>Solve 2 of the 3 to unlock a 6-letter word worth 200 a letter.</span></li></ul>
+  <h2>Power-ups</h2><ul>
+  <li><b class="i" data-p="freeze"></b><span><strong>Freeze</strong> stops the clock for 5 seconds.</span></li>
+  <li><b class="i" data-p="nudge"></b><span><strong>Nudge</strong> stops one reel you pick on its letter.</span></li>
+  <li><b class="i" data-p="double"></b><span><strong>Double</strong> doubles the round. Use it before any reel stops.</span></li>
+  <li><b class="i" data-p="slow"></b><span><strong>Slow</strong> cuts each reel to 3 letters for 5 seconds.</span></li>
+  <li><b>2</b><span>Random power-ups each round. They don't carry over, but solving with half your time left wins an extra one.</span></li></ul>`;
 const POWERS = {freeze: 'Freeze', nudge: 'Nudge', double: 'Double', slow: 'Slow'};
 Object.assign(PATHS, {
   pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/>',
@@ -117,9 +147,10 @@ Object.assign(PATHS, {
   del: '<path d="M9 6h11v12H9l-6-6zM12.500 9.800l4.400 4.400M16.900 9.800l-4.400 4.400"/>',
 });
 const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)];
-const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const shuffle = (a, rnd = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---- State. `save` is kept between visits, `g` is this game and `r` is this round.
+document.querySelectorAll('.rules').forEach(e => { e.innerHTML = RULES; });
 const save = {best: 0, sound: false, seen: [], ...stored('slots')};
 const keep = () => store('slots', save);
 let g = null, r = null;
@@ -127,13 +158,20 @@ let phase = 'home'; // home, play, result or end
 const paused = () => $('menu').open || $('how').open || document.hidden;
 
 function newGame() {
-  g = {round: -1, score: 0, results: [], powers: {freeze: 1, nudge: 1, double: 1, slow: 1}};
+  g = {round: -1, score: 0, results: [], powers: {}, extra: null};
+  // The power-ups are dealt up front, so the extra one you win is never one you're about to get anyway.
+  const rnd = match ? seeded(`${match.id}.${match.n}.deals`) : Math.random;
+  g.deals = ROUNDS.map(() => shuffle(Object.keys(POWERS), rnd).slice(0, 2));
   nextRound();
 }
 const solved = () => g.results.filter(x => x.points).length;
 /// Whether another round follows this one. The bonus round needs 2 solved words.
 const hasNext = () => g.round + 1 < BONUS || g.round + 1 === BONUS && solved() >= 2;
-function chooseWord(len) {
+function chooseWord(len, rnd) {
+  if (match) { // Both players have to get the same one, so this can't depend on what this phone has seen.
+    const list = WORDS[len].filter(w => !g.results.some(x => x.word === w));
+    return list[Math.floor(rnd() * list.length)];
+  }
   const fresh = WORDS[len].filter(w => !save.seen.includes(w)), word = pick(fresh);
   save.seen = [...save.seen, word].slice(-150);
   keep();
@@ -141,14 +179,21 @@ function chooseWord(len) {
 }
 function nextRound() {
   g.round++;
-  const rule = ROUNDS[g.round], word = chooseWord(rule.len), total = rule.secs * 1000;
+  const rnd = match ? seeded(`${match.id}.${match.n}.${g.round}`) : Math.random;
+  const rule = ROUNDS[g.round], word = chooseWord(rule.len, rnd), total = rule.secs * 1000;
+  // Two different power-ups each round, plus one more after a fast solve.
+  const dealt = [...g.deals[g.round]], spare = Object.keys(POWERS).filter(p => !g.deals[g.round + 1]?.includes(p));
+  if (g.extra) dealt.push(g.extra);
+  g.extra = null;
+  g.powers = Object.fromEntries(Object.keys(POWERS).map(p => [p, dealt.filter(d => d === p).length]));
   // `open` marks the letters the game gave away, and `typed` holds the player's own.
   r = {word, rule, total, left: total, open: [...word].map((_, i) => i === 0), typed: Array(rule.len).fill(''), order: [], cur: null,
-    frozen: 0, slow: 0, double: false, nudging: false, last: null};
+    frozen: 0, slow: 0, double: false, nudging: false, last: null,
+    dealt, stops: shuffle([...word].map((_, i) => i), rnd), prize: spare[Math.floor(rnd() * spare.length)]};
   plan();
   phase = 'play';
   build();
-  led(g.round === BONUS ? 'Bonus round! 200 a letter' : 'Fill in the word');
+  led(g.round === BONUS ? 'Bonus round! 200 a letter' : `You got ${dealt.slice(0, 2).map(p => POWERS[p]).join(' and ')}`);
   draw();
 }
 const hidden = () => r.open.flatMap((o, i) => o ? [] : [i]);
@@ -177,7 +222,7 @@ function tick(now) {
 function spend(ms) {
   r.left = Math.max(0, r.left - ms);
   while (phase === 'play' && r.left <= r.next) {
-    reveal(pick(hidden()));
+    reveal(r.stops.find(i => !r.open[i]));
     r.next = hidden().length <= 1 ? 0 : r.next - r.step;
   }
 }
@@ -283,13 +328,13 @@ function finish(won) {
   r.cur = null;
   g.score += points;
   g.results.push({word: r.word, points});
-  const prize = won && r.left >= r.total / 2 && hasNext() ? pick(Object.keys(POWERS)) : null;
-  if (prize) g.powers[prize]++;
+  const prize = won && r.left >= r.total / 2 && hasNext() ? r.prize : null;
+  g.extra = prize;
   led(won ? `${mine} ${mine === 1 ? 'letter' : 'letters'}${r.double ? ', doubled' : ''}: +${points}` : `Time's up. No points`);
   if (won) { [520, 660, 780].forEach((f, i) => setTimeout(click, i * 110, f)); cheer(`${Date.now()}`, ['#d9302c', '#f5c518', '#fbf8ef'], 150); }
   const more = hasNext();
   $('panel').innerHTML = `<h2>${won ? 'You got it!' : 'The reels beat you'}</h2>` +
-    (prize ? `<p>Fast solve! You win:</p><div id="prize"></div>` : `<p>${won ? 'Solve it with half your time left to win a power-up.' : `The word was ${r.word.toUpperCase()}.`}</p>`) +
+    (prize ? `<p>Fast solve! Extra power-up next round:</p><div id="prize"></div>` : `<p>${won ? 'Solve it with half your time left to win an extra power-up.' : `The word was ${r.word.toUpperCase()}.`}</p>`) +
     (g.round === BONUS - 1 ? `<p>${more ? 'Bonus round unlocked!' : 'Solve 2 rounds to unlock the bonus round.'}</p>` : '');
   if (prize) roll(prize);
   $('main').textContent = !more ? 'See final score' : g.round + 1 === BONUS ? 'Play bonus round' : 'Next word';
@@ -312,23 +357,198 @@ function roll(prize) {
 function gameOver() {
   phase = 'end';
   const record = g.score > save.best;
-  if (record) { save.best = g.score; keep(); cheer(`${Date.now()}`, ['#d9302c', '#f5c518', '#fbf8ef'], 100); }
+  if (record) { save.best = g.score; keep(); }
+  if (match) { remember(); send(); return showMatch(); }
+  if (record) cheer(`${Date.now()}`, PARTY, 100);
   $('panel').innerHTML = `<h2>${g.score.toLocaleString()} points</h2><p>${record ? 'New best score!' : `Your best is ${save.best.toLocaleString()}.`}</p><ul>` +
     g.results.map((x, i) => `<li><span>${i === BONUS ? 'Bonus: ' : ''}${x.word.toUpperCase()}</span><span>${x.points}</span></li>`).join('') + '</ul>';
   $('main').textContent = 'Play again';
+  $('second').textContent = 'Play a friend';
   led('Game over');
   draw();
 }
+/// The splash screen: every rule, and the way into a game.
 function home() {
   phase = 'home';
-  $('panel').innerHTML = `<h2>Beat the reels</h2><p>Fill in the word before the reels stop on it. Every letter you get yourself is 100 points.</p>`;
-  $('main').textContent = 'Spin';
-  led('3 rounds, then a bonus');
-  r = null;
-  $('reels').innerHTML = [...'word'].map(c => `<div class="reel land"><b>${c}</b></div>`).join('');
+  if (!match) g = r = null;
+  const m = match, ready = m?.game && !m.problem;
+  $('note').hidden = !m;
+  $('note').textContent = !m ? '' : m.problem || (!ready ? 'Opening game…' : m.resume ? 'Your game is saved where you left it.' :
+    m.role === 'x' ? 'Text the link to your friend, then play. You both get the same words and power-ups.' : "You're playing a friend. You both get the same words and power-ups.");
+  $('main').textContent = m?.problem ? 'Play solo' : m?.resume ? 'Resume' : 'Play';
+  $('main').disabled = !!m && !ready && !m.problem;
+  $('second').textContent = m ? 'Share link' : 'Play a friend';
   draw();
-  drawClock();
 }
+
+// ---- Playing a friend. Both get the same words from the link, and play whenever they like.
+// It's saved like a Tic Tac Toe game, so the database rules needn't change: each player's points
+// go in the spare text fields `px` and `po`, as "300,0,600,1000".
+const PARTY = ['#d9302c', '#f5c518', '#fbf8ef'];
+const SIDES = 'slots-sides', PLAYS = 'slots-plays';
+let match = null; // {id, role, n, game, db, resume, problem, stop}
+const other = m => m === 'x' ? 'o' : 'x';
+/// Random numbers that come out the same on both phones.
+function seeded(text) {
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => {
+    h = h + 0x6D2B79F5 | 0;
+    let t = Math.imul(h ^ h >>> 15, 1 | h);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function randomId() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let id = '';
+  while (id.length < 24) for (const n of crypto.getRandomValues(new Uint8Array(32))) if (n < letters.length * 4 && id.length < 24) id += letters[n % letters.length];
+  return id;
+}
+/// A player's points for each round, or null if they haven't finished.
+const points = m => { const t = match.game?.['p' + m]; return /^\d{1,5}(,\d{1,5}){2,3}$/.test(t) ? t.split(',').map(Number) : null; };
+const sum = a => a.reduce((x, y) => x + y, 0);
+const matchHash = () => `#g=${match.id}.${other(match.role)}`;
+
+// This phone's side of each game is kept as it's played, so closing the page can't lose it or reset the clock.
+const play = () => (stored(PLAYS) || []).find(p => p.id === match.id && p.n === match.n);
+function remember() {
+  if (!match || !g || phase === 'home') return;
+  const round = r && {...r, reels: null, last: null, nudging: false};
+  store(PLAYS, [{id: match.id, n: match.n, phase, g, r: round}, ...(stored(PLAYS) || []).filter(p => p.id !== match.id)].slice(0, 20));
+}
+function resume() {
+  const p = match.resume;
+  match.resume = null;
+  ({g, r} = p);
+  phase = p.phase;
+  build();
+  if (phase === 'result') return hasNext() ? nextRound() : gameOver();
+  led('Fill in the word');
+  draw();
+}
+function setSide(id, side) { store(SIDES, [[id, side], ...(stored(SIDES) || []).filter(e => e[0] !== id)].slice(0, 50)); }
+function shareMatch() {
+  const url = location.origin + location.pathname + matchHash();
+  if (matchMedia('(pointer: coarse)').matches && navigator.share) return navigator.share({url}).catch(() => {});
+  navigator.clipboard.writeText(url).then(() => say('Game link copied. Paste it in a text to your friend.'), () => prompt('Copy this link and send it:', url));
+}
+function leaveMatch() {
+  match?.stop.forEach(f => f());
+  match = null;
+  history.replaceState(null, '', location.pathname);
+}
+/// Opens a game with a friend. `game` is passed only by the person starting it.
+async function join(id, side, game) {
+  if (match?.id === id) return;
+  leaveMatch();
+  g = r = null;
+  const known = (stored(SIDES) || []).find(e => e[0] === id)?.[1];
+  const mine = match = {id, role: game ? 'x' : known || side || 'o', n: 0, game: null, resume: null, problem: null, stop: []};
+  setSide(id, mine.role);
+  save.match = id;
+  keep();
+  history.replaceState(null, '', matchHash());
+  home();
+  const gone = text => { if (match === mine && !mine.game) { mine.problem = text; home(); } };
+  try {
+    const db = mine.db = await import('../live.js?v=3');
+    if (match !== mine) return;
+    if (game) db.create(id, game).catch(() => gone("Couldn't start the game. Check your internet and try again."));
+    mine.stop.push(db.watch(id, now => {
+      if (match !== mine) return;
+      if (!now) return gone("That link didn't work. Ask for a new one.");
+      if (typeof now.px !== 'string' || typeof now.po !== 'string') return gone("That link isn't for Word Slots.");
+      mine.problem = null;
+      const first = !mine.game;
+      mine.game = now;
+      if (first) begin(now.n);
+      else if (phase === 'end' && mine.ready && now.n !== mine.n) begin(now.n);
+      else if (phase === 'end') showMatch();
+      else draw();
+      send();
+    }, () => gone("That game can't be opened.")));
+  } catch { gone("Couldn't connect. Check your internet and try again."); }
+}
+/// Gets a match, or its rematch, ready to play, picking up where this phone left off.
+function begin(n) {
+  match.n = n;
+  match.ready = false;
+  match.resume = null;
+  g = r = null;
+  const p = play();
+  if (p?.phase === 'end') { ({g, r} = p); phase = 'end'; build(); return showMatch(); }
+  if (p) match.resume = p;
+  else if (points(match.role)) { // Finished on another phone or browser.
+    g = {round: 2, score: sum(points(match.role)), results: points(match.role).map(x => ({word: '', points: x})), powers: {}};
+    phase = 'end';
+    return showMatch();
+  }
+  home();
+}
+/// Sends your points once you've finished, and keeps at it until the database has them.
+async function send() {
+  const mine = match;
+  if (!mine?.game || phase !== 'end' || mine.sending || mine.game.n !== mine.n || points(mine.role)) return;
+  const text = g.results.map(x => x.points).join(',');
+  mine.sending = true;
+  let sent = false;
+  try {
+    await mine.db.change(mine.id, now => now.n === mine.n && !now['p' + mine.role] ? {...now, ['p' + mine.role]: text} : undefined);
+    sent = true;
+  } catch {}
+  mine.sending = false;
+  if (!sent) setTimeout(() => { if (match === mine) send(); }, 3000);
+}
+function showMatch() {
+  const me = g.results.map(x => x.points), again = match.game.n !== match.n;
+  if (!again) match.friend = points(other(match.role));
+  const them = match.friend, total = sum(me), sent = again || points(match.role);
+  if (!them) {
+    $('panel').innerHTML = `<h2>${total.toLocaleString()} points</h2><p>${sent ? "Your friend hasn't finished yet. Their score shows up here when they do." : 'Sending your score…'}</p>`;
+    led(sent ? 'Waiting for your friend' : 'Sending your score');
+    $('main').textContent = 'Share link';
+  } else {
+    const theirs = sum(them), won = total > theirs, tie = total === theirs, cell = v => v == null ? '-' : v.toLocaleString();
+    const wins = m => winsIn(match.game.n, m) + (!again && !tie && won === (m === match.role) ? 1 : 0);
+    $('panel').innerHTML = `<h2>${tie ? "It's a tie!" : won ? 'You win!' : 'Your friend wins'}</h2><p>Games won: you ${wins(match.role)}, friend ${wins(other(match.role))}</p><ul class="two">` +
+      `<li><span></span><span><em>You</em><em>Friend</em></span></li>` +
+      Array.from({length: Math.max(me.length, them.length)}, (_, i) => `<li><span>${g.results[i]?.word.toUpperCase() || (i === BONUS ? 'Bonus' : `Round ${i + 1}`)}</span><span><em>${cell(me[i])}</em><em>${cell(them[i])}</em></span></li>`).join('') +
+      `<li class="total"><span>Total</span><span><em>${cell(total)}</em><em>${cell(theirs)}</em></span></li></ul>`;
+    led(tie ? 'Tie game' : won ? 'You win!' : 'Good game');
+    if (won) cheer(`${match.id} ${match.n}`, PARTY, 150);
+    $('main').textContent = again ? 'Play rematch' : 'Rematch';
+  }
+  $('second').textContent = 'Play solo';
+  draw();
+}
+/// Same link, new words. If you both tap it, the first tap counts and you both get that game.
+async function rematch() {
+  const mine = match, {n} = mine, me = sum(g.results.map(x => x.points)), them = sum(mine.friend);
+  if (mine.game.n === n) {
+    if (!points(mine.role)) { send(); return say('Still sending your score. Try again in a moment.'); }
+    $('main').disabled = true;
+    const winner = me === them ? null : me > them ? mine.role : other(mine.role);
+    try { await mine.db.change(mine.id, now => now.n === n ? {...now, n: n + 1 + (winner ? POINT[winner] : 0), px: '', po: ''} : undefined); }
+    catch { $('main').disabled = false; return say("Couldn't start the rematch. Try again."); }
+    $('main').disabled = false;
+    if (match !== mine) return;
+    if (mine.game.n === n) { mine.ready = true; return; } // It opens as soon as the new game shows up here.
+  }
+  begin(mine.game.n);
+}
+function startMatch() {
+  join(randomId(), 'x', {cells: '---------', next: 'x', x: '#d9302c', o: '#f5c518', px: '', po: '', n: 1});
+  shareMatch();
+}
+function openHash() {
+  const m = /#g=([A-Za-z0-9]{20,40})(?:\.([xo]))?/.exec(location.hash);
+  if (m) join(m[1], m[2]);
+}
+let gone = 0;
+function reconnect() { match?.db?.reconnect(); }
+addEventListener('online', reconnect);
+addEventListener('hashchange', openHash);
 
 // ---- Drawing
 const led = text => { $('led').textContent = text; };
@@ -340,7 +560,7 @@ function build() {
     $('reels').append(b);
     return b;
   });
-  r.word.split('').forEach((_, i) => i ? spinReel(i) : land(i));
+  r.word.split('').forEach((_, i) => letter(i) ? land(i) : spinReel(i));
 }
 function spinReel(i) {
   const slow = r.slow > 0, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -360,26 +580,34 @@ function land(i) {
   r.reels[i].innerHTML = `<b>${letter(i)}</b>`;
 }
 function draw() {
-  const play = phase === 'play';
+  const play = phase === 'play', start = phase === 'home';
   title('Word Slots', '');
   $('round').textContent = !g ? '1 of 3' : g.round === BONUS ? 'Bonus' : `${g.round + 1} of 3`;
   $('score').textContent = (g?.score || 0).toLocaleString();
-  $('best').textContent = save.best.toLocaleString();
+  $('bestl').textContent = match ? 'Friend' : 'Best';
+  $('best').textContent = !match ? save.best.toLocaleString() : match.friend && phase === 'end' ? sum(match.friend).toLocaleString() : match.game && points(other(match.role)) ? 'Done' : 'Not yet';
+  $('splash').hidden = !start;
+  $('stats').hidden = start;
+  $('cab').hidden = !r;
   $('keys').hidden = !play;
-  $('panel').hidden = $('go').hidden = play;
-  $('powers').hidden = phase === 'home' || phase === 'end';
+  $('go').hidden = play;
+  $('panel').hidden = play || start;
+  $('second').hidden = phase === 'result' || !!match?.problem;
+  $('powers').hidden = !play;
   $('pause').hidden = !play;
   $('cab').classList.toggle('cold', play && r.frozen > 0);
   $('cab').classList.toggle('won', phase === 'result' && g.results.at(-1).points > 0);
   $('reels').classList.toggle('picking', play && r.nudging);
   for (const p in POWERS) {
     const b = $('p-' + p);
+    b.hidden = !r?.dealt?.includes(p);
     b.disabled = !canUse(p);
     b.classList.toggle('on', play && (p === 'freeze' && r.frozen > 0 || p === 'slow' && r.slow > 0 || p === 'double' && r.double || p === 'nudge' && r.nudging));
-    b.querySelector('em').textContent = g?.powers[p] ?? 1;
-    b.setAttribute('aria-label', `${POWERS[p]}, ${g?.powers[p] ?? 1} left`);
+    b.querySelector('em').textContent = g?.powers[p] ?? 0;
+    b.setAttribute('aria-label', `${POWERS[p]}, ${g?.powers[p] ?? 0} left`);
   }
   if (!r) return;
+  remember();
   const at = play ? slot() : -1;
   r.reels.forEach((b, i) => {
     b.classList.toggle('mine', !r.open[i] && !!r.typed[i]);
@@ -391,7 +619,7 @@ function drawClock() {
   const part = r ? r.left / r.total : 1, secs = r ? Math.ceil(r.left / 1000) : ROUNDS[0].secs;
   if ($('secs').textContent !== String(secs)) $('secs').textContent = secs;
   const lit = Math.ceil(part * BULBS);
-  [...$('bulbs').children].forEach((b, i) => b.classList.toggle('on', i < lit));
+  [...$('bulbs').children].forEach((b, i) => b.classList.toggle('on', i >= BULBS - lit));
 }
 
 // ---- Sound. Off until it's turned on in the menu.
@@ -440,19 +668,48 @@ addEventListener('keydown', e => {
   else if (e.key === 'Backspace') { e.preventDefault(); erase(); }
 });
 document.addEventListener('touchstart', () => {}, {passive: true}); // Lets keys show as pressed on iPhone.
-$('main').onclick = () => phase === 'result' ? hasNext() ? nextRound() : gameOver() : newGame();
+document.querySelectorAll('[data-p]').forEach(e => { e.innerHTML = icon(e.dataset.p); });
+$('main').onclick = () => {
+  if (phase === 'result') return hasNext() ? nextRound() : gameOver();
+  if (match?.problem) { leaveMatch(); return newGame(); }
+  if (phase === 'end' && match) return match.friend ? rematch() : shareMatch();
+  if (match?.resume) return resume();
+  newGame();
+};
+$('second').onclick = () => {
+  if (!match) return startMatch();
+  if (phase === 'home') return shareMatch();
+  leaveMatch();
+  home();
+};
+/// A short message, over the buttons.
+let saying;
+function say(text) {
+  $('msg').textContent = text;
+  $('msg').classList.add('on');
+  clearTimeout(saying);
+  saying = setTimeout(() => $('msg').classList.remove('on'), 2600);
+}
 
 // The game waits while a menu is open or the page is out of sight, with the letters covered.
 function cover() { document.body.classList.toggle('paused', phase === 'play' && paused()); }
 function openMenu() {
   $('mh').textContent = phase === 'play' ? 'Paused' : 'Menu';
   $('close').textContent = phase === 'play' ? 'Resume' : 'Close';
-  $('new').hidden = phase === 'home';
+  $('new').hidden = phase === 'home' || !!match;
+  const back = !match && save.match;
+  $('friend').textContent = match ? 'Leave and play solo' : back ? 'Back to your friend game' : 'Play a friend';
   if (!$('menu').open) $('menu').showModal();
   cover();
+  remember();
 }
 $('pause').onclick = $('more').onclick = openMenu;
 $('new').onclick = () => { $('menu').close(); newGame(); };
+$('friend').onclick = () => {
+  const was = match;
+  $('menu').close();
+  if (was) { leaveMatch(); home(); } else if (save.match) { phase = 'home'; join(save.match); } else startMatch();
+};
 $('help').onclick = () => { $('how').showModal(); $('menu').close(); };
 $('sound').checked = save.sound;
 $('sound').onchange = e => { save.sound = e.target.checked; keep(); click(520); };
@@ -460,15 +717,19 @@ document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('.done')) d.close(); });
   d.addEventListener('close', cover);
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play' && !$('how').open) openMenu(); else cover(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'play' && !$('how').open) openMenu(); else cover();
+  // Phones cut the connection while you're in Messages, so start a new one on the way back.
+  if (document.hidden) gone = Date.now(); else if (Date.now() - gone > 2000) reconnect();
+});
 document.querySelectorAll('[data-icon]').forEach(e => e.insertAdjacentHTML('afterbegin', icon(e.dataset.icon)));
 $('theme').onclick = () => { store('theme', isDark() ? 'light' : 'dark'); applyTheme(); };
 applyTheme();
 home();
+openHash();
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 1; // Raise this with every change.
+const BUILD = 2; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
@@ -477,9 +738,9 @@ async function update() {
     const text = await (await fetch(`${location.pathname}?check=${checked}`, {cache: 'no-store'})).text();
     const latest = +(/const BUILD = (\d+);/.exec(text)?.[1] || 0);
     // Never in the middle of a game, and only once for each version.
-    if (latest <= BUILD || phase === 'play' || phase === 'result' || sessionStorage.getItem('tried-slots') === String(latest)) return;
+    if (latest <= BUILD || match && !match.game || phase === 'play' || phase === 'result' || sessionStorage.getItem('tried-slots') === String(latest)) return;
     sessionStorage.setItem('tried-slots', latest);
-    location.replace(`${location.pathname}?v=${latest}`);
+    location.replace(`${location.pathname}?v=${latest}${location.hash}`);
   } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
