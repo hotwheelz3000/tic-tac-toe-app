@@ -10,13 +10,13 @@
 <meta property="og:description" content="Solve the word before the reels do it for you.">
 <meta property="og:image" content="https://hotwheelz3000.github.io/tic-tac-toe-app/slots/preview.png">
 <meta name="theme-color" content="#070605">
-<link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png?v=2">
+<link rel="apple-touch-icon" href="icon.png?v=2">
 <link rel="stylesheet" href="../ui.css?v=7">
 <script src="../ui.js?v=7"></script>
 <script src="words.js?v=2"></script>
 <script src="hints.js?v=1"></script>
-<script src="themes.js?v=1"></script>
+<script src="themes.js?v=2"></script>
 <style>
 @font-face{font-family:Limelight;src:url(../fonts/limelight.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:600;src:url(../fonts/barlow-600-normal.woff2) format("woff2");font-display:swap}
@@ -215,6 +215,7 @@ main>*{flex:none}
 #stamp{z-index:3;left:0;right:0;top:calc(196*var(--u));text-align:center;font:var(--title);font-size:calc(64*var(--u)*var(--ts,1));line-height:1.1;color:var(--hi);text-shadow:0 0 calc(26*var(--u)) var(--clockglow),0 3px 0 #000,0 6px 16px #000;pointer-events:none;animation:stamp 2s forwards}
 @keyframes stamp{0%{transform:scale(3);opacity:0}14%{transform:scale(.94);opacity:1}20%,82%{transform:none;opacity:1}100%{transform:scale(1.08);opacity:0}}
 .stamped #secs{opacity:0}
+#again{padding:8px 14px;border-radius:12px;background:var(--gold);color:var(--mainink)!important;font-weight:700}
 #party{position:fixed;inset:0;z-index:9;pointer-events:none}
 #splash:has(#pickers[hidden]) #hero{--u:calc(min(100vw,500px,(100dvh - 330px)*1.1)/390)}
 .dim{opacity:.55}
@@ -388,8 +389,8 @@ const racing = () => g?.kind === 'race';
 const paused = () => covered() && !racing();
 
 /// `kind` is one of MODES. With a `seed`, everyone gets the same game.
-function makeGame({kind, seed = null, words = 'regular', level = 'normal', date = null, old = false, list = null}) {
-  g = {kind, seed, words, level, date, old, list, round: -1, score: 0, results: [], powers: {}, extra: null};
+function makeGame({kind, seed = null, words = 'regular', level = 'normal', date = null, old = false, list = null, wv = 0}) {
+  g = {kind, seed, words, level, date, old, list, wv, round: -1, score: 0, results: [], powers: {}, extra: null};
   // The power-ups are dealt up front, so the extra one you win is never one you're about to get anyway.
   const rnd = seed ? seeded(`${seed}.deals`) : Math.random;
   g.deals = LENGTHS.map((_, i) => shuffle(deck(i), rnd).slice(0, 2));
@@ -408,8 +409,11 @@ const perfect = () => g.results.length === (g.list?.length || LENGTHS.length) &&
 const solved = () => g.results.filter(x => x.points).length;
 /// Whether another round follows this one. The bonus round needs 2 solved words, except in a race.
 const hasNext = () => g.list ? g.round + 1 < g.list.length : g.round + 1 < BONUS || g.round + 1 === BONUS && (racing() || solved() >= 2);
+/// Which word list a day's Daily Challenge uses.
+const wordsOn = date => SIZES.reduce((v, x, i) => x.from <= date ? i : v, 0);
 function chooseWord(len, rnd) {
-  const all = pack().words[len].filter(w => !g.results.some(x => x.word === w));
+  const upTo = g.seed ? SIZES[g.kind === 'daily' ? wordsOn(g.date) : g.wv || 0][g.words]?.[len - 4] : undefined;
+  const all = pack().words[len].slice(0, upTo).filter(w => !g.results.some(x => x.word === w));
   if (g.seed) return all[Math.floor(rnd() * all.length)]; // The same for everyone, so not up to what this phone has seen.
   const fresh = all.filter(w => !save.seen.includes(w)), word = pick(fresh.length ? fresh : all);
   save.seen = [...save.seen, word].slice(g.words === 'regular' ? -150 : -40);
@@ -848,18 +852,22 @@ const SIDES = 'slots-sides', PLAYS = 'slots-plays';
 let match = null; // {id, role, kind, words, level, date, n, game, db, resume, problem, stop}
 const other = m => m === 'x' ? 'o' : 'x';
 const PACK_IDS = Object.keys(PACKS), LEVEL_IDS = Object.keys(LEVELS), KINDS = {f: 'friend', r: 'race', d: 'daily'};
-const settings = (kind, o) => `w${kind[0]}${LEVEL_IDS.indexOf(o.level)}${PACK_IDS.indexOf(o.words)}---`;
+// A race also holds which version of the race it needs. Raise RACE_V whenever an older page couldn't play along.
+const RACE_V = 2, code = v => v ? v.toString(36) : '-', uncode = c => c === '-' ? 0 : parseInt(c, 36);
+const settings = (kind, o) => `w${kind[0]}${LEVEL_IDS.indexOf(o.level)}${PACK_IDS.indexOf(o.words)}${kind === 'race' ? code(RACE_V) : '-'}${code(SIZES.length - 1)}-`;
 /// Reads a link's settings, or null if it isn't one of ours. Games from before settings start with a color.
 function readSettings(now) {
   if (typeof now.px !== 'string' || typeof now.po !== 'string') return null;
   if (/^#/.test(now.x)) return {kind: 'friend', level: 'normal', words: 'regular', old: true};
-  const m = /^w([frd])(\d)(\d)---$/.exec(now.x), kind = m && KINDS[m[1]], level = m && LEVEL_IDS[m[2]], words = m && PACK_IDS[m[3]];
-  if (!kind || !level || !words) return null;
+  const m = /^w([frd])(\d)(\d)([-0-9a-z])([-0-9a-z])-$/.exec(now.x), kind = m && KINDS[m[1]], level = m && LEVEL_IDS[m[2]], words = m && PACK_IDS[m[3]];
+  if (!kind) return null;
+  const rv = uncode(m[4]), wv = uncode(m[5]);
+  if (rv > RACE_V || wv >= SIZES.length || !level || !words) return {tooNew: true};
   const d = /^D(\d\d)(\d\d)(\d\d)$/.exec(now.o);
   if (kind === 'daily' && !d) return null;
-  return {kind, level, words, old: false, date: d && `20${d[1]}-${d[2]}-${d[3]}`};
+  return {kind, level, words, rv, wv, old: false, date: d && `20${d[1]}-${d[2]}-${d[3]}`};
 }
-const matchGame = () => ({kind: match.kind, seed: `${match.id}.${match.n}`, words: match.words, level: match.level, old: match.old});
+const matchGame = () => ({kind: match.kind, seed: `${match.id}.${match.n}`, words: match.words, level: match.level, old: match.old, wv: match.wv});
 function randomId() {
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
   let id = '';
@@ -908,6 +916,17 @@ function leaveMatch() {
   match = null;
   history.replaceState(null, '', location.pathname);
 }
+/// This game was made by, or moved on to, a newer version of the page. Loads that, once.
+function outdated(m) {
+  let tried = true;
+  try { tried = sessionStorage.getItem('refreshed') === m.id; sessionStorage.setItem('refreshed', m.id); } catch {}
+  if (!tried) return location.replace(`${location.pathname}?v=${Date.now()}${location.hash}`);
+  m.stop.forEach(f => f());
+  m.stop = [];
+  m.problem = 'This game needs the newest version. Close this page, wait a few minutes, then open the link again.';
+  g = r = null;
+  home();
+}
 const database = () => import('./live.js?v=1');
 /// Opens a game from its link. `game` is passed only by the person starting it.
 async function join(id, side, game) {
@@ -930,12 +949,15 @@ async function join(id, side, game) {
       if (!now) return gone("That link didn't work. Ask for a new one.");
       const set = readSettings(now);
       if (!set) return gone("That link isn't for Word Slots.");
+      if (set.tooNew) return outdated(mine);
       mine.problem = null;
       const first = !mine.game;
       mine.game = now;
       if (first) {
         Object.assign(mine, set);
         if (set.kind !== 'daily') { save.match = id; keep(); }
+        // Tells a friend's older page that it has to catch up.
+        if (set.kind === 'race' && set.rv < RACE_V) db.change(id, now => ({...now, x: now.x.slice(0, 4) + code(RACE_V) + now.x.slice(5)})).catch(() => {});
       }
       if (mine.kind === 'race') return seeRace();
       if (mine.kind === 'daily') return first ? openDaily() : phase === 'end' ? showDaily() : draw();
@@ -1015,12 +1037,16 @@ async function rematch() {
   const mine = match, {n} = mine, race = mine.kind === 'race';
   const me = sum(race ? mine.race.res.map(e => e[0] === mine.role ? e[1] : 0) : g.results.map(x => x.points));
   const them = sum(race ? mine.race.res.map(e => e[0] === other(mine.role) ? e[1] : 0) : mine.friend);
+  if (race) {
+    mine.again = true;
+    if (mine.game.n !== n) return seeRace();
+  }
   if (mine.game.n === n) {
     if (!race && !points(mine.role)) { send(); return say('Still sending your score. Try again in a moment.'); }
     $('main').disabled = true;
     const winner = me === them ? null : me > them ? mine.role : other(mine.role);
     try { await mine.db.change(mine.id, now => now.n === n ? {...now, n: n + 1 + (winner ? POINT[winner] : 0), px: '', po: ''} : undefined); }
-    catch { $('main').disabled = false; return say("Couldn't start the rematch. Try again."); }
+    catch { mine.again = false; $('main').disabled = false; return say("Couldn't start the rematch. Try again."); }
     $('main').disabled = false;
     if (match !== mine || race) return; // A race moves on by itself when the new game shows up.
     if (mine.game.n === n) { mine.ready = true; return; } // It opens as soon as the new game shows up here.
@@ -1129,13 +1155,15 @@ function writeRace(now, s) {
   return {...now, px: `${two(s.ready)}${two(s.out)}${two(s.next)}${two(s.now)}.${[s.start, s.seen.x, s.seen.o].map(v => Math.round(v).toString(36)).join('.')}.${s.react.x.toString(36)}${s.react.o.toString(36)}`, po: s.res.map(e => e[0] === '-' ? '-' : e[0] + e[1] + (e[2] ? '.' + e[2].toString(36) : '')).join(',')};
 }
 /// Makes a change to the race, as long as it's still on the same round, and keeps at it if the connection drops.
-async function changeRace(fn) {
+/// With `late`, a round that just closed still counts, until the next one starts.
+async function changeRace(fn, late) {
   const mine = match, {n} = mine, round = mine.race.res.length;
   for (let tries = 0; tries < 30 && match === mine; tries++) {
     try {
       return await mine.db.change(mine.id, now => {
         const s = readRace(now);
-        return now.n === n && s.res.length === round && fn(s) !== false ? writeRace(now, s) : undefined;
+        const open = s.res.length === round || late && s.res.length === round + 1 && !s.start;
+        return now.n === n && open && fn(s, round) !== false ? writeRace(now, s) : undefined;
       });
     } catch { await new Promise(done => setTimeout(done, 700)); }
   }
@@ -1176,7 +1204,15 @@ function claim(points) {
   const took = match.took = Math.max(1, Math.min(46655, Math.round((clockNow() - match.race.start) / 10)));
   led('Checking who was first…', true);
   draw();
-  changeRace(s => { if (!s.start) return false; close(s, [match.role, points, took]); });
+  const entry = [match.role, points, took];
+  match.filled = [...r.typed];
+  changeRace((s, round) => {
+    const first = s.res[round];
+    if (!first) { if (!s.start) return false; return close(s, entry); }
+    // The quicker solve wins, even if the slower one got here first.
+    if (first[0] === entry[0] || first[0] !== '-' && first[2] <= took) return false;
+    s.res[round] = entry;
+  }, true);
 }
 function outOfTime() {
   const me = match.role;
@@ -1195,6 +1231,26 @@ function outOfTime() {
   setTimeout(() => {
     if (match === mine && mine.race.res.length === round && mine.race.start === start) changeRace(s => { if (s.start !== start) return false; close(s, ['-', 0]); });
   }, Math.max(3000, start + r.total + POWER_TIME + 6000 - clockNow()));
+}
+/// The last word can change hands, when the quicker solve took longer to arrive.
+function recheck([who, points, took]) {
+  const m = match, x = g.results.at(-1), won = who === m.role;
+  if (x.who === who) return;
+  const mine = won ? points : 0, gap = Math.max(.1, Math.abs((x.took || 0) - took) / 100).toFixed(1);
+  m.note = x.who === '-' ? '' : `Photo finish! ${won ? 'You were' : 'Your friend was'} ${gap} seconds faster.`;
+  m.close = !!m.note;
+  g.score += mine - x.points;
+  save.total = Math.max(0, save.total + mine - x.points);
+  if (won) save.missed = save.missed.filter(e => e.w !== x.word);
+  keep();
+  Object.assign(x, {who, took, points: mine, theirs: won ? 0 : points});
+  r.typed = r.typed.map((_, i) => won && m.filled?.[i] || '');
+  r.open = r.typed.map(c => !c);
+  build();
+  g.extra = won && m.quick && g.round < BONUS ? r.prize : null;
+  calm();
+  sound(won ? 'win' : 'lose');
+  if (won) cheer(`${Date.now()}`, MACHINES[save.machine].party, 50);
 }
 /// How near you came to a word your friend got. Times are in hundredths of a second.
 function closeCall(theirs, mine, left) {
@@ -1233,8 +1289,10 @@ function steal() { const them = other(match.role); changeRace(s => { s.next[them
 function seeRace() {
   const m = match, s = m.race = readRace(m.game);
   seeReaction(s);
+  if (g && m.n !== m.game.n && phase === 'end' && !m.again) return askAgain();
   if (!g || m.n !== m.game.n) { // The first look, or a rematch.
     m.n = m.game.n;
+    m.again = false;
     clearTimeout(m.auto);
     makeGame(matchGame());
     r = null;
@@ -1251,12 +1309,13 @@ function seeRace() {
     m.note = live && who === other(m.role) ? closeCall(took, m.took, hidden().filter(i => !r.typed[i]).length) : '';
     r.got = !!m.took;
     m.close = !!m.note && (r.got || m.note.startsWith('So close'));
+    m.quick = m.took && r.left >= r.total / 2;
     m.took = 0;
     r.open = r.open.map((_, i) => !(won && r.typed[i]));
     r.typed = r.typed.map((c, i) => r.open[i] ? '' : c);
     m.mine = false;
     settle(won ? points : 0, live, fast);
-    g.results.at(-1).who = who;
+    Object.assign(g.results.at(-1), {who, took});
     g.results.at(-1).theirs = who === other(m.role) ? points : 0;
     g.extra = fast && g.round < BONUS ? r.prize : null;
     build();
@@ -1265,25 +1324,37 @@ function seeRace() {
     m.since = clockNow();
     setTimeout(beat);
   }
+  if (done) recheck(s.res[done - 1]);
   if (done > BONUS) return endRace();
   if (s.start && g.round < done) return startCount();
   if (phase === 'result') return showRaceRound();
   if (phase === 'lobby') return lobby();
   draw();
 }
+/// Your friend started a rematch while you're still looking at the score.
+function askAgain() {
+  if ($('again')) return;
+  $('panel').querySelector('h2').insertAdjacentHTML('afterend', '<p id="again" role="status">Your friend wants a rematch!</p>');
+  $('main').textContent = 'Play rematch';
+  $('main').disabled = false;
+  sound('power');
+  draw();
+}
 /// Changes some text only when it's different, so screen readers don't repeat it.
 const put = (e, html) => { if (e.innerHTML !== html) e.innerHTML = html; };
 function lobby() {
-  const m = match, s = m.race, them = other(m.role), me = m.want, near = here(s, them), ready = near && s.ready[them], met = m.n > 1 || s.seen[them] > 0;
+  const m = match, s = m.race, them = other(m.role), me = m.want, near = here(s, them), ready = near && s.ready[them], met = s.seen[them] > 0, late = m.n > 1 && !met; // They're still on the last game's score.
   phase = 'lobby';
   const [title, text] = me ?
     ready ? ['Starting…', 'You\'re both ready.'] : near ? ['You\'re ready', 'Waiting for your friend to tap Ready.'] :
+    late ? ['You\'re ready', 'Your friend is still looking at the score. The race starts when they join.'] :
     met ? ['You\'re ready', 'Your friend stepped away. The race starts when they\'re back and ready.'] : ['You\'re ready', 'The race starts when your friend opens the link and taps Ready.'] :
     ready ? ['Your friend is ready', 'Tap Ready to start!'] : near ? [m.n > 1 ? 'Rematch?' : 'Your friend is here', 'When you both tap Ready, the race starts.'] :
+    late ? ['Rematch?', 'Your friend is still looking at the score. Tap Ready to wait for them.'] :
     met ? [m.n > 1 ? 'Rematch?' : 'Your friend stepped away', m.n > 1 ? 'Your friend stepped away. Tap Ready to wait for them.' : 'Tap Ready to wait for them.'] :
     m.role === 'x' && !m.guest ? ['Invite your friend', 'Text them the link, then tap Ready.'] : ['Your friend wants to race', 'Tap Ready to start.'];
   put($('panel'), `<h2>${title}</h2><p role="status">${text}</p>`);
-  m.lights = [me ? 'Ready' : 'Not yet', ready ? 'Ready' : near ? 'Not yet' : met ? 'Away' : 'Not here'];
+  m.lights = [me ? 'Ready' : 'Not yet', ready ? 'Ready' : near || late ? 'Not yet' : met ? 'Away' : 'Not here'];
   m.together = near;
   if ($('reels').dataset.is !== 'race') {
     dress($('reels'), $('drum'), 4);
@@ -1460,7 +1531,7 @@ function draw() {
   }
   $('second').hidden = phase === 'result' || waiting && match.together || start && !!match?.problem;
   $('powers').hidden = !typing;
-  $('react').hidden = !racing() || !(phase === 'result' || waiting && match.together || ended);
+  $('react').hidden = !racing() || !(phase === 'result' || waiting && match.together || ended && match.n === match.game.n);
   $('pause').hidden = !play || racing();
   $('reels').classList.toggle('picking', play && r.nudging);
   document.body.classList.toggle('paused', phase === 'count' || play && covered());
@@ -1652,7 +1723,7 @@ openHash();
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 10; // Raise this with every change.
+const BUILD = 11; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
@@ -1661,7 +1732,7 @@ async function update() {
     const text = await (await fetch(`${location.pathname}?check=${checked}`, {cache: 'no-store'})).text();
     const latest = +(/const BUILD = (\d+);/.exec(text)?.[1] || 0);
     // Never in the middle of a game, and only once for each version.
-    if (latest <= BUILD || match && !match.game || !['home', 'end', 'lobby'].includes(phase) || match?.want || sessionStorage.getItem('tried-slots') === String(latest)) return;
+    if (latest <= BUILD || match && !match.game && !match.problem || !['home', 'end', 'lobby'].includes(phase) || match?.want || sessionStorage.getItem('tried-slots') === String(latest)) return;
     sessionStorage.setItem('tried-slots', latest);
     location.replace(`${location.pathname}?v=${latest}${location.hash}`);
   } catch {}

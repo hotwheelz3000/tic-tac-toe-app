@@ -25,3 +25,9 @@ for (const [id, text] of Object.entries(THEMES)) {
     pack.words[i + 4] = line.split('|').map(x => { const [w, h] = x.split(':'); pack.hints[w] = h; return w; });
   });
 }
+// How many words of 4, 5 and 6 letters each pack has. Games with a friend remember which entry they started
+// with, so adding words can't split one. After adding words, add an entry here, with a `from` date a few days
+// ahead: the Daily Challenge switches to it that day.
+const SIZES = [
+  {from: '2026-01-01', regular: [378, 405, 232], music: [44, 47, 34], movies: [38, 44, 29], food: [54, 56, 43], sports: [50, 49, 47]},
+];
