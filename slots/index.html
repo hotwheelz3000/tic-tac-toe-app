@@ -564,7 +564,7 @@ const art = (file, id = save.machine) => `art/${id === 'grand' ? '' : id + '/'}$
 function skin() {
   document.documentElement.dataset.machine = save.machine;
   document.documentElement.style.setProperty('--lit', `url(${art('lit')})`);
-  document.documentElement.style.setProperty('--haze', `url(${art('haze')})`);
+  document.documentElement.style.setProperty('--haze', `url(${art('haze').replace('v=1', 'v=2')})`);
   document.querySelectorAll('.art').forEach(e => { e.src = art('base'); });
   dress($('heroReels'), $('heroDrum'), 4);
   dress($('coverReels'), $('coverDrum'), 4);
@@ -2315,7 +2315,7 @@ setTimeout(lookRanked, 1500);
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 19; // Raise this with every change.
+const BUILD = 20; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
