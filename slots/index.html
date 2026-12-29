@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#070605">
 <link rel="icon" href="icon.png?v=2">
 <link rel="apple-touch-icon" href="icon.png?v=2">
-<script src="bugs.js?v=1"></script>
+<script src="bugs.js?v=2"></script>
 <link rel="stylesheet" href="../ui.css?v=7">
 <script src="../ui.js?v=7"></script>
 <script src="words.js?v=2"></script>
@@ -1879,7 +1879,7 @@ openHash();
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 14; // Raise this with every change.
+const BUILD = 15; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;

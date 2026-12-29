@@ -40,7 +40,7 @@ const Bugs = (() => {
     last = m;
     const {v, s} = here();
     write([...read(), {k: kind, m, w: clean(at, 400), v, p: phone().slice(0, 120), s: clean(s, 120), l: clean(steps.join(' > '), 400), d: new Date().toISOString()}]);
-    send();
+    return send();
   }
   function step(text) {
     if (steps.at(-1) === text) return;
@@ -90,6 +90,15 @@ const Bugs = (() => {
     log('error', x?.message || x, x?.stack);
   });
   addEventListener('online', send);
+  /// Opening the page with #testbug on the end sends a test entry and says whether it got there.
+  if (location.hash === '#testbug') addEventListener('load', async () => {
+    await log('test', 'Test bug');
+    const e = document.createElement('dialog'), left = read().length;
+    e.innerHTML = `<h2>${left ? "Test bug didn't send" : 'Test bug sent'}</h2><p>${left ? 'The database said no, or there was no internet.' : 'The bug log is working.'}</p><button class="done">OK</button>`;
+    e.querySelector('button').onclick = () => { e.close(); e.remove(); };
+    document.body.append(e);
+    e.showModal();
+  });
   addEventListener('load', () => setTimeout(send, 2000));
   return {log, step, phone, here, ready: false, get last() { return last; }, set where(f) { where = f; }};
 })();
