@@ -188,7 +188,35 @@ main>*{flex:none}
 #hero .art{mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000 25%,#000 27.5%,#000 82%,#0000 91%)}
 #pickers{position:relative;margin-top:6px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:8px;border-radius:16px;background:#14110e;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 20%,#0000)}
-#modes{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+#modes{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}
+#modes button{grid-column:span 2}
+#modes button:nth-child(n+4){grid-column:span 3}
+.badge{display:inline-block;flex:none;width:1.5em;height:1.7em;vertical-align:-.4em;background:linear-gradient(135deg,#fff9,#0000 45%,#0005),var(--t);clip-path:polygon(50% 0,100% 18%,100% 62%,50% 100%,0 62%,0 18%)}
+#rankcard{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 14px;padding:13px 16px;border-radius:16px;background:#14110e;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 20%,#0000);color:var(--soft);font-size:17px}
+#rankcard .badge{font-size:26px}
+#rankcard b{display:block;color:var(--ink);font-size:24px;line-height:1.1}
+#rankcard em{font:italic 800 34px/1 Barlow,sans-serif;color:var(--gold)}
+.bar{grid-column:1/-1;height:8px;margin-top:6px;border-radius:4px;background:#ffffff1f;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+#rankcard small{grid-column:1/-1;font-size:15px}
+.ranks{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:8px 0}
+.ranks button{min-height:48px;border-radius:14px;background:#14110e;color:var(--gold);font-size:18px;font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 47%,#0000)}
+@media (max-height:600px){#rankcard{padding:8px 14px;row-gap:0}#rankcard .bar{margin-top:4px}.ranks{margin:6px 0}.ranks button{min-height:44px}}
+#panel .up{color:var(--gold)}
+#panel .moved{color:var(--ink);font-weight:700;font-size:21px}
+#tiers button{font-size:16px;min-height:42px}
+#places{list-style:none;margin:0;padding:0;height:min(52dvh,430px);overflow-y:auto}
+#places li{display:flex;align-items:center;gap:12px;padding:8px 12px;margin-bottom:5px;border-radius:12px;background:var(--card)}
+#places li>b{width:34px;color:var(--gold)}
+#places span{flex:1;min-width:0;font-weight:700}
+#places small{display:block;color:var(--soft);font-size:15px;font-weight:600}
+#places em{font-style:normal;font-weight:700}
+#places .me{background:var(--gold);color:var(--mainink)}
+#places .me>b,#places .me small{color:inherit}
+#places .none{justify-content:center;color:var(--soft);background:none;padding:40px 0}
+#nick{width:100%;height:54px;margin:0 0 8px;padding:0 14px;border:0;border-radius:14px;background:#14110e;color:#fff;font:inherit;font-size:21px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 47%,#0000)}
+#namer p{margin:0 0 4px;color:var(--soft);font-size:17px}
+#namer .item{justify-content:center;margin:8px 0 0}
 .seg button{min-height:44px;padding:0 4px;border-radius:12px;font-size:19px;font-weight:700;color:var(--soft);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--metal);color:var(--mainink);box-shadow:inset 0 1.5px 0 #fff9}
 #machines{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
@@ -217,10 +245,10 @@ main>*{flex:none}
 .mini .reel>*{visibility:visible}
 .mini.over{filter:brightness(.55) saturate(.6)}
 #allrules{width:100%;min-height:44px;color:var(--gold);font-size:18px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-#card ul{margin:0 0 4px;padding:0;list-style:none;font-size:19px;line-height:1.3}
-#card li{position:relative;padding:7px 0 7px 24px}
-#card li::before{content:"";position:absolute;left:3px;top:15px;width:9px;height:9px;border-radius:50%;background:var(--metal)}
-#card h2{font:var(--title);font-size:calc(30px*var(--ts,1));line-height:1.2;color:var(--gold)}
+#card ul,#news ul{margin:0 0 4px;padding:0;list-style:none;font-size:19px;line-height:1.3}
+#card li,#news li{position:relative;padding:7px 0 7px 24px}
+#card li::before,#news li::before{content:"";position:absolute;left:3px;top:15px;width:9px;height:9px;border-radius:50%;background:var(--metal)}
+#card h2,#news h2,#board h2{font:var(--title);font-size:calc(30px*var(--ts,1));line-height:1.2;color:var(--gold)}
 .rules h2{margin:14px 0 6px;font-size:22px;font-weight:700;color:var(--gold)}
 .rules ul{list-style:none;margin:0;padding:0}
 .rules li{display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:6px;border-radius:14px;background:var(--card);box-shadow:inset 0 1px 0 #ffffff1a}
@@ -285,6 +313,18 @@ main>*,#splash>*{grid-column:2;min-width:0}
 #cover{grid-column:1/-1;grid-row:1/-1;min-height:100dvh;margin:0 calc(50% - 50vw);--u:calc(min(900px,(100dvh - 230px)*1.05)/390)}
 #cover h1{font-size:calc(min(120px,15dvh)*var(--ts,1))}
 dialog{margin:auto;border-radius:26px;max-height:calc(92dvh/var(--z,1))}
+#how{max-width:940px;padding:26px 28px 0}
+#how>h2{font-size:28px}
+#how .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#how .steps li{flex-direction:column;align-items:flex-start;padding:16px;margin:0}
+.mini{--u:calc(252px/356)}
+.rules{columns:2;column-gap:20px;margin-top:8px}
+.rules h2{break-after:avoid}
+.rules h2:first-child{margin-top:0}
+.rules li{break-inside:avoid}
+.rules .keys-help kbd{font:inherit}
+#board,#card{max-width:560px}
+#card{padding:24px 26px}
 main>:not(#stage,#cover,#splash,.top),#splash>:not(#hero),dialog{zoom:var(--z,1)}
 }
 @media (min-width:900px) and (min-height:600px) and (max-height:700px){
@@ -332,6 +372,10 @@ main>:not(#stage,#cover,#splash,.top),#splash>:not(#hero),dialog{zoom:var(--z,1)
         <div class="seg" id="paces" role="group" aria-label="Pace"></div>
         <button id="missed" hidden></button>
       </div>
+      <div id="rankbox" hidden>
+        <div id="rankcard"></div>
+        <div class="ranks"><button id="leaders">Leaderboard</button><button id="rename">Change name</button></div>
+      </div>
       <p id="about"></p>
       <div id="machines" role="group" aria-label="Machine"></div>
     </div>
@@ -373,7 +417,7 @@ main>:not(#stage,#cover,#splash,.top),#splash>:not(#hero),dialog{zoom:var(--z,1)
     <h2 id="hh" tabindex="-1" autofocus>How to play</h2>
     <ol class="steps">
       <li><div class="mini"><div class="drum"></div><div class="reels"></div></div><span><strong>Get a letter</strong>You start with the first one. The rest spin.</span></li>
-      <li><div class="mini"><div class="drum"></div><div class="reels"></div></div><span><strong>Fill in the rest</strong>Every letter you add scores points.</span></li>
+      <li><div class="mini"><div class="drum"></div><div class="reels"></div></div><span><strong>Fill in the rest</strong><span id="step2"></span></span></li>
       <li><div class="mini over"><div class="drum"></div><div class="reels"></div></div><span><strong>Beat the reels</strong>If they finish the word first, you get 0.</span></li>
     </ol>
     <button id="allrules">All the rules</button>
@@ -384,6 +428,26 @@ main>:not(#stage,#cover,#splash,.top),#splash>:not(#hero),dialog{zoom:var(--z,1)
     <h2 id="ch"></h2>
     <ul id="cardlist"></ul>
     <button class="done" id="cardgo"></button>
+  </dialog>
+  <dialog id="news" aria-labelledby="nh">
+    <h2 id="nh"></h2>
+    <ul id="newslist"></ul>
+    <button class="done">OK</button>
+  </dialog>
+  <dialog id="board" aria-labelledby="bh">
+    <h2 id="bh">Leaderboard</h2>
+    <div class="seg" id="tiers" role="group" aria-label="Tier"></div>
+    <ol id="places"></ol>
+    <button class="done">Close</button>
+  </dialog>
+  <dialog id="namer" aria-labelledby="nah">
+    <h2 id="nah">Pick a nickname</h2>
+    <form>
+      <input id="nick" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Nickname">
+      <p id="nicknote" role="status"></p>
+      <button class="done" id="nicksave">Save</button>
+      <button class="item" type="button" id="nickno">Cancel</button>
+    </form>
   </dialog>
   <dialog id="tell" aria-labelledby="th">
     <h2 id="th">Send feedback</h2>
@@ -405,7 +469,7 @@ const LEVELS = {
 };
 /// Calm is for playing alone, since a friend has to get the same time as you.
 const PACES = {timed: 'Timed', calm: 'Calm'};
-const MODES = {solo: 'Solo', friend: 'Friend', race: 'Live race', daily: 'Daily Challenge'};
+const MODES = {solo: 'Solo', friend: 'Friend', race: 'Live race', daily: 'Daily Challenge', ranked: 'Ranked'};
 /// Machines to play on, and the total points that unlock them. They change this screen only.
 const MACHINES = {
   grand: {name: 'Grand Arena', need: 0, party: ['#ffe9b4', '#f3c45a', '#b98328']},
@@ -429,6 +493,7 @@ const RULES = `<h2>How it works</h2><ul>
   <li><b class="i">Friend</b><span>Text a link. You both get the same game and play when you like.</span></li>
   <li><b class="i">Race</b><span>Play a friend at the same time. The first to solve each word gets the points. Send a reaction between words.</span></li>
   <li><b class="i">Daily</b><span>One game a day, the same for everyone, with one try. Share your score and see who beats it.</span></li>
+  <li><b class="i">Ranked</b><span>Play someone in your tier at Regular words and Normal. You both get the same words, but not at the same time. A win is +100 and a loss is -25. You climb from Bronze to Silver (500), Gold (1,500), Platinum (3,000) and Diamond (5,000).</span></li>
   <li><b class="i">Missed</b><span>Words you didn't get are saved. Win them back from the Solo screen, up to 4 at a time.</span></li></ul>
   <h2>Word packs</h2><ul>
   <li><b class="i">Words</b><span>Regular has everyday words. Music, Movies, Food and Sports stick to one theme. In a friend game or race, you both get the pack picked by whoever starts it.</span></li></ul>
@@ -836,6 +901,7 @@ function gameOver() {
   calm();
   phase = 'end';
   if (g.kind === 'daily') { remember(); return endDaily(); }
+  if (g.kind === 'ranked') { remember(); return endRanked(); }
   if (match) { remember(); send(); return showMatch(); }
   if (g.list) {
     const won = solved(), left = save.missed.length;
@@ -871,7 +937,7 @@ function table(others) {
 }
 
 // ---- The splash screen: what to play, and every rule.
-let atTitle = !/#g=/.test(location.hash); // A link skips the title screen.
+let atTitle = !/#[gr]=/.test(location.hash); // A link skips the title screen.
 /// The title screen: the reels spin, then stop one by one on W-O-R-D.
 function showCover() {
   if (atDesk()) $('tap').textContent = 'Click, or press Enter';
@@ -898,6 +964,15 @@ function teach() {
   }
   if (match?.game && !match.problem && !save.known[match.kind]) showCard(match.kind);
 }
+/// On a computer, the rules talk about keys instead of taps.
+const DESK_RULES = () => RULES.replace('Tap for it sooner, or on Hard, for 50 points.', 'Press ? for it sooner, or on Hard, for 50 points.')
+  .replace('<h2>Rounds</h2>', `<h2>Your keyboard</h2><ul>
+  <li><b>A to Z</b><span>Type your letters. Backspace takes one back.</span></li>
+  <li><b>1 2 3</b><span>Use a power-up. After Nudge, the number picks which reel to stop.</span></li>
+  <li><b>?</b><span>Show the hint.</span></li>
+  <li><b>Enter</b><span>Play, Ready or Next word.</span></li>
+  <li><b>Esc</b><span>Pause, or open the menu.</span></li></ul>
+  <h2>Rounds</h2>`);
 /// Shows the quick steps, with all the rules under them unless it's `short`.
 function openRules(short) {
   document.querySelectorAll('.mini').forEach((e, step) => {
@@ -909,6 +984,10 @@ function openRules(short) {
       return `<span class="reel spin" style="--i:${i}"><span class="strip" style="--c:26;--t:${2.4 + i * .3}s">${(still() ? ['?'] : [...list, list[0]]).map(glyph).join('')}</span></span>`;
     }).join('');
   });
+  const desk = atDesk();
+  $('rules').innerHTML = desk ? DESK_RULES() : RULES;
+  document.querySelectorAll('[data-p]:empty').forEach(e => { e.innerHTML = icon(e.dataset.p); });
+  $('step2').textContent = desk ? 'Type the letters on your keyboard. Each one scores points.' : 'Every letter you add scores points.';
   $('rules').hidden = short === true;
   $('allrules').hidden = short !== true;
   $('how').showModal();
@@ -923,12 +1002,13 @@ const CARDS = {
   calm: ['Calm', 'No countdown, and twice the time.', 'Wrong guesses are free.', 'You still have to finish the word yourself to score.'],
   friend: ['Play a friend', 'Text a link, and you both get the same words.', "Play whenever you like. You don't have to be on together.", 'The higher score wins.'],
   race: ['Live race', 'You both play the same word at the same time.', 'Whoever solves it first gets the points.', "Tap Ready to start. There's no pausing."],
+  ranked: ['Ranked', "You're matched with someone in your tier. You both get the same words.", "They may have already played, so you don't have to be on together.", 'Win for +100 points. Lose, and you drop 25.', 'You get one try, and 24 hours to finish.'],
   daily: ['Daily Challenge', 'One game a day, the same for everyone.', 'You only get one try.', 'Share your score and see who beats it.'],
 };
 let cardThen = null;
 /// Shows a card. With `then`, its button goes on to that.
 function showCard(kind, then) {
-  const [name, ...lines] = CARDS[kind];
+  const [name, ...lines] = CARDS[kind].map(x => atDesk() ? x.replace('Tap Ready to start.', "Press Enter when you're ready.") : x);
   save.known[kind] = 1;
   keep();
   cardThen = then || null;
@@ -939,7 +1019,7 @@ function showCard(kind, then) {
 }
 $('cardgo').onclick = () => { $('card').close(); const then = cardThen; cardThen = null; then?.(); };
 /// The settings a new game would get. The Daily Challenge is the same for everyone, so its settings are fixed.
-const chosen = () => save.mode === 'daily' ? {words: 'regular', level: 'normal'} : {words: save.words, level: save.level};
+const chosen = () => save.mode === 'daily' || save.mode === 'ranked' ? {words: 'regular', level: 'normal'} : {words: save.words, level: save.level};
 const describe = o => `${PACKS[o.words].name} words, ${LEVELS[o.level].name}`;
 function home() {
   phase = 'home';
@@ -954,27 +1034,30 @@ function home() {
   drawPickers();
   const day = stored(PLAYS)?.find(p => p.id === 'daily.' + today());
   $('main').textContent = m ? m.problem ? 'Back to start' : m.resume ? 'Resume' : 'Play' :
-    {solo: 'Play', friend: 'Play a friend', race: 'Start a live race', daily: !day ? 'Play today\'s game' : day.phase === 'end' ? "See today's score" : 'Resume today\'s game'}[save.mode];
-  $('main').disabled = !!m && !ready && !m.problem;
+    {solo: 'Play', friend: 'Play a friend', race: 'Start a live race', daily: !day ? 'Play today\'s game' : day.phase === 'end' ? "See today's score" : 'Resume today\'s game',
+      ranked: seeking ? 'Finding a match…' : rank.active && !rank.active.done ? 'Resume ranked game' : linked ? `Play ${linked.x.an}` : 'Play ranked'}[save.mode];
+  $('main').disabled = !!m && !ready && !m.problem || !m && save.mode === 'ranked' && seeking;
   $('second').textContent = m && m.kind !== 'daily' ? 'Share link' : 'How to play';
   draw();
-  if (ready) teach();
+  if (ready) teach(); else if (!m) showNews();
 }
 const NOTES = {
   solo: () => { const calm = save.pace === 'calm'; return `${calm ? 'No countdown. Your' : 'Your'} best on ${LEVELS[save.level].name}: ${(save.bests[bestFor(save.level, calm)] || 0).toLocaleString()}`; },
   friend: () => 'Text a link, then each play when you like.',
   race: () => 'Text a link, then race at the same time.',
   daily: () => 'One try a day, the same game for everyone.',
+  ranked: () => '',
 };
 function drawPickers() {
   for (const [key, id] of [['mode', 'modes'], ['words', 'packs'], ['level', 'levels'], ['pace', 'paces']])
     for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === save[key]);
-  $('tune').hidden = save.mode === 'daily';
+  $('tune').hidden = save.mode === 'daily' || save.mode === 'ranked';
   $('paces').hidden = save.mode !== 'solo';
   $('missed').hidden = save.mode !== 'solo' || !save.missed.length;
   $('missed').textContent = save.missed.length === 1 ? 'Win back 1 missed word' : `Win back ${save.missed.length} missed words`;
   drawMachines();
   $('about').textContent = NOTES[save.mode]();
+  drawRank();
 }
 function drawMachines() {
   $('machines').innerHTML = Object.entries(MACHINES).map(([id, m]) => `<button data-v="${id}" class="${owned(id) ? '' : 'locked'}" aria-pressed="${id === save.machine}"${owned(id) ? '' : ` aria-label="${m.name}, locked until ${m.need.toLocaleString()} points"`}>` +
@@ -1009,6 +1092,7 @@ function begun() {
   const kind = save.mode === 'solo' && save.pace === 'calm' ? 'calm' : save.mode;
   if (!save.known[kind] && !(kind === 'daily' && stored(PLAYS)?.some(p => p.id === 'daily.' + today()))) return showCard(kind, begun);
   if (save.mode === 'daily') return playDaily(today());
+  if (save.mode === 'ranked') return playRanked();
   if (save.mode === 'solo') { makeGame({kind: 'solo', ...chosen(), calm: save.pace === 'calm'}); return nextRound(); }
   startMatch(save.mode);
 }
@@ -1048,7 +1132,7 @@ const points = m => readPoints(match.game?.['p' + m]);
 const linkTo = (id, side) => `${location.origin}${location.pathname}#g=${id}.${side}`;
 
 // This phone's side of each game is kept as it's played, so closing the page can't lose it or reset the clock.
-const playKey = () => g?.kind === 'daily' ? ['daily.' + g.date, 0] : g?.kind === 'friend' && match ? [match.id, match.n] : null;
+const playKey = () => g?.kind === 'daily' ? ['daily.' + g.date, 0] : g?.kind === 'friend' && match ? [match.id, match.n] : g?.kind === 'ranked' ? ['ranked.' + g.m, 0] : null;
 const played = (id, n) => (stored(PLAYS) || []).find(p => p.id === id && p.n === n);
 function remember() {
   const key = playKey();
@@ -1095,7 +1179,7 @@ function outdated(m) {
   g = r = null;
   home();
 }
-const database = () => import('./live.js?v=1');
+const database = () => import('./live.js?v=2');
 /// Opens a game from its link. `game` is passed only by the person starting it.
 async function join(id, side, game) {
   if (match?.id === id) return;
@@ -1228,7 +1312,9 @@ function startMatch(kind) {
 }
 function openHash() {
   const m = /#g=([A-Za-z0-9]{20,40})(?:\.([xo]))?/.exec(location.hash);
-  if (m) join(m[1], m[2]);
+  if (m) return join(m[1], m[2]);
+  const ranked = /#r=([A-Za-z0-9]{20})/.exec(location.hash);
+  if (ranked) openRanked(ranked[1]);
 }
 let gone = 0;
 function reconnect() { match?.db?.reconnect(); day?.db?.reconnect(); }
@@ -1668,6 +1754,7 @@ function theirSide() {
   if (racing()) return ['Friend', sum(g.results.map(x => x.theirs || 0)).toLocaleString()];
   if (match?.kind === 'daily') return ['Friend', sum(points(other(match.role)) || []).toLocaleString()];
   if (match) return ['Friend', match.friend && phase === 'end' ? sum(match.friend).toLocaleString() : match.game && points(other(match.role)) ? 'Done' : 'Not yet'];
+  if (g?.kind === 'ranked') return g.opp ? [g.opp.n, phase === 'end' ? g.opp.s.toLocaleString() : 'Hidden'] : ['Tier', TIERS[g.tier].name];
   if (g?.kind === 'daily') { const all = Object.values(day?.friends || {}).map(sum); return all.length ? ['Friend', Math.max(...all).toLocaleString()] : ['Daily', dayName(g.date)]; }
   return ['Best', (save.bests[bestFor(g?.level, g?.calm)] || 0).toLocaleString()];
 }
@@ -1818,6 +1905,8 @@ for (const p in POWERS) {
   }
   $('keys').append(row);
 });
+// A mouse click leaves its button picked out, and then Enter would press that one again instead of Play.
+addEventListener('click', e => { if (e.detail && e.pointerType === 'mouse' && !document.querySelector('dialog[open]')) e.target.closest?.('button')?.blur(); });
 addEventListener('keydown', e => {
   if (covered() || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Escape' && !atTitle) { e.preventDefault(); return openMenu(); }
@@ -1841,6 +1930,7 @@ $('main').onclick = () => {
   if (phase === 'result') return hasNext() ? nextRound() : gameOver();
   if (phase === 'end') {
     if (g.kind === 'daily') return shareDaily();
+    if (g.kind === 'ranked') { goHome(); return playRanked(); }
     if (match) return match.friend ? rematch() : shareMatch();
     if (g.list) return save.missed.length ? playMissed() : goHome();
     makeGame({kind: 'solo', words: g.words, level: g.level, calm: g.calm});
@@ -1849,7 +1939,7 @@ $('main').onclick = () => {
   begun();
 };
 $('unlock').onclick = e => { if (e.target.closest('button')) { useMachine($('unlock').dataset.v); draw(); drawClock(); } };
-$('second').onclick = () => phase === 'home' && (!match || match.kind === 'daily') ? openRules() : phase === 'home' || phase === 'lobby' ? shareMatch() : goHome();
+$('second').onclick = () => phase === 'end' && g.kind === 'ranked' && $('second').textContent === 'Send to a friend' ? shareRanked() : phase === 'home' && (!match || match.kind === 'daily') ? openRules() : phase === 'home' || phase === 'lobby' ? shareMatch() : goHome();
 function goHome() {
   calm();
   leaveMatch();
@@ -1885,6 +1975,259 @@ $('new').onclick = () => { $('menu').close(); makeGame({kind: 'solo', words: g.w
 $('leave').onclick = () => { $('menu').close(); goHome(); };
 $('friend').onclick = () => { $('menu').close(); leaveDay(); phase = 'home'; join(save.match); };
 $('help').onclick = () => { openRules(); $('menu').close(); };
+// ---- Ranked. You play the same words as someone in your tier, who may have played days ago, and the higher
+// score wins 100 points. The other loses 25. Each phone has a secret key, which is what lets it change its own
+// player and nobody else's. `rank.active` is the game being played, and `rank.waiting` the ones with no opponent yet.
+const TIERS = [['Bronze', 0, '#c98a5b'], ['Silver', 500, '#cfd6dd'], ['Gold', 1500, '#f3c45a'], ['Platinum', 3000, '#8fe0d8'], ['Diamond', 5000, '#9cc4ff']]
+  .map(([name, from, color], i) => ({name, from, color, i}));
+const DAY = 864e5, WAITING = 5, NOW = {'.sv': 'timestamp'};
+const rank = save.rank = {id: null, key: null, name: '', p: 0, w: 0, l: 0, d: 0, active: null, waiting: [], met: [], news: [], ...save.rank};
+const tierOf = p => TIERS.findLast(t => p >= t.from);
+const badge = t => `<i class="badge" style="--t:${t.color}" aria-hidden="true"></i>`;
+const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function randomLetters(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join(''); }
+/// Proves to the database that a change comes from this player.
+const signed = changes => ({[`proof/${rank.id}`]: {k: rank.key, at: NOW}, ...changes});
+const denied = e => /permission/i.test(e?.code || e?.message || '');
+/// What a player looks like after a win (1), a loss (2) or a tie (3).
+const after = (me, code, m) => ({n: rank.name || me.n, p: code === 1 ? me.p + 100 : code === 2 ? Math.max(0, me.p - 25) : me.p,
+  w: me.w + (code === 1), l: me.l + (code === 2), d: me.d + (code === 3), m, t: NOW});
+const outcome = (mine, theirs) => mine > theirs ? 1 : mine < theirs ? 2 : 3;
+/// Saves a result, with your new points, all at once. Gives back how many points it was worth.
+async function count(db, m, side, code, more = {}) {
+  const me = await db.read('players/' + rank.id), next = after(me, code, m);
+  await db.write(signed({...more, [`ranked/${m}/c${side}`]: code, [`players/${rank.id}`]: next}));
+  const before = tierOf(me.p);
+  Object.assign(rank, {p: next.p, w: next.w, l: next.l, d: next.d});
+  keep();
+  return {gain: next.p - me.p, p: next.p, moved: tierOf(next.p).i - before.i};
+}
+let settling = null;
+/// Sends anything that's finished, and looks for results on games that were waiting. One run at a time.
+function settleRanked() { return settling ??= (async () => { try { await settleAll(await database()); } finally { settling = null; if (phase === 'home') home(); } })(); }
+async function settleAll(db) {
+  if (!rank.id) return;
+  const a = rank.active;
+  if (a && !a.done && Date.now() - a.at > DAY && !(g?.kind === 'ranked' && phase !== 'home')) a.done = {score: 0, rounds: '', late: true};
+  if (a?.done) {
+    const {score, rounds, late} = a.done;
+    try {
+      if (a.side === 'b') a.out = await count(db, a.m, 'b', a.code = late ? 2 : outcome(score, a.opp.s), {[`ranked/${a.m}/bs`]: score, [`ranked/${a.m}/br`]: rounds});
+      else {
+        const game = {a: rank.id, an: rank.name, as: score, ar: rounds, t: a.t, at: NOW, v: a.v};
+        if (late) a.out = await count(db, a.m, 'a', a.code = 2, Object.fromEntries(Object.entries(game).map(([k, v]) => [`ranked/${a.m}/${k}`, v])));
+        else { await db.write(signed({[`ranked/${a.m}`]: {...game, q: String(a.t)}})); rank.waiting.push({m: a.m, at: Date.now()}); }
+      }
+    } catch (e) {
+      // Either it got there on an earlier try, or it never will.
+      if (!denied(e)) throw e;
+      const now = await db.read('ranked/' + a.m), had = a.side === 'b' ? now?.cb : now?.a === rank.id;
+      if (!had) Bugs.log('ranked', `A ${a.side === 'b' ? 'finished' : 'new'} ranked game was turned down`, e.message);
+      else if (a.side === 'a' && !late && !rank.waiting.some(w => w.m === a.m)) rank.waiting.push({m: a.m, at: Date.now()});
+      a.lost = !had;
+      const me = await db.read('players/' + rank.id);
+      if (me) Object.assign(rank, {p: me.p, w: me.w, l: me.l, d: me.d});
+    }
+    if (late) rank.news.push({late: true, gain: a.out?.gain ?? 0});
+    if (rank.active === a) rank.active = null;
+    rank.last = a;
+    keep();
+  }
+  for (const w of [...rank.waiting]) {
+    const now = await db.read('ranked/' + w.m), drop = () => { rank.waiting = rank.waiting.filter(x => x.m !== w.m); keep(); };
+    if (!now || now.ca) { drop(); continue; }
+    const quit = now.b && now.bs == null && Date.now() - now.bc > DAY * 1.05;
+    try {
+      if (now.bs != null || quit) {
+        const code = quit ? 1 : outcome(now.as, now.bs), out = await count(db, w.m, 'a', code);
+        rank.news.push({name: now.bn, mine: now.as, theirs: now.bs ?? null, code, ...out});
+        drop();
+      } else if (!now.b && Date.now() - now.at > 7 * DAY) {
+        await db.write(signed({[`ranked/${w.m}/q`]: null}));
+        drop();
+      }
+    } catch (e) { if (!denied(e)) throw e; }
+  }
+}
+/// Finds a game from someone in your tier to play against, or starts one for them to play against later.
+async function findGame(db) {
+  const t = tierOf(rank.p), take = async (m, x) => {
+    await db.write(signed({[`ranked/${m}/b`]: rank.id, [`ranked/${m}/bn`]: rank.name, [`ranked/${m}/bc`]: NOW, [`ranked/${m}/q`]: null}));
+    rank.met = [x.a, ...rank.met.filter(id => id !== x.a)].slice(0, 3);
+    return {m, side: 'b', at: Date.now(), t: x.t, v: x.v, opp: {n: x.an, s: x.as, r: x.ar}};
+  };
+  if (linked) {
+    const {m, x} = linked;
+    linked = null;
+    try { return await take(m, x); } catch (e) { if (!denied(e)) throw e; tell('Too late', ['Someone else is already playing that game.']); return null; }
+  }
+  const open = Object.entries(await db.pool(String(t.i))).filter(([, x]) => x.a !== rank.id && x.v < SIZES.length && Date.now() - x.at < 7 * DAY)
+    .sort((a, b) => rank.met.includes(a[1].a) - rank.met.includes(b[1].a) || a[1].at - b[1].at);
+  for (const [m, x] of open.slice(0, 5)) try { return await take(m, x); } catch (e) { if (!denied(e)) throw e; }
+  if (rank.waiting.length >= WAITING) { tell('5 games waiting', [`Nobody in ${t.name} has a game for you right now, and 5 of yours are waiting for an opponent.`, 'Come back once someone plays one.']); return null; }
+  return {m: randomLetters(20), side: 'a', at: Date.now(), t: t.i, v: SIZES.length - 1};
+}
+let seeking = false, linked = null;
+async function playRanked() {
+  if (!rank.id) return askName(playRanked);
+  if (seeking) return;
+  seeking = true;
+  home();
+  try {
+    const db = await database();
+    await settleRanked();
+    if (!rank.active) { rank.active = await findGame(db); keep(); }
+  } catch (e) {
+    if (navigator.onLine && !denied(e)) Bugs.log('ranked', "Couldn't find a ranked game", e?.message || e);
+    say(denied(e) ? "Ranked isn't open yet." : "Couldn't connect. Check your internet and try again.");
+  }
+  seeking = false;
+  if (phase !== 'home' || save.mode !== 'ranked' || match) return;
+  home();
+  if (rank.active && !rank.active.done) startRanked();
+}
+function startRanked() {
+  const a = rank.active, p = played('ranked.' + a.m, 0);
+  if (p && p.phase !== 'end') return resume(p);
+  makeGame({kind: 'ranked', seed: 'ranked.' + a.m, wv: a.v});
+  Object.assign(g, {m: a.m, opp: a.opp || null, tier: a.t});
+  nextRound();
+}
+function endRanked() {
+  const a = rank.active?.m === g.m ? rank.active : null;
+  if (a && !a.done) { a.done = {score: g.score, rounds: g.results.map(x => x.points).join(',')}; keep(); }
+  showRanked();
+  const game = g, sync = () => settleRanked().then(() => rank.active?.done && settleRanked()).then(() => { if (rank.last?.m === game.m) game.out = rank.last; if (g === game && phase === 'end') showRanked(); }, () => { if (g === game && phase === 'end') { game.offline = true; showRanked(); setTimeout(sync, 5000); } });
+  sync();
+}
+function showRanked() {
+  const out = g.out, opp = g.opp, code = opp && outcome(g.score, opp.s), t = tierOf(rank.p), name = opp && esc(opp.n);
+  const saved = !out ? g.offline ? "Not saved yet. Stay here until you're back online." : 'Saving…' : out.lost ? "This one couldn't be saved, so your points didn't change." : '';
+  $('panel').innerHTML = opp ?
+    `<h2>${code === 1 ? `You beat ${name}!` : code === 2 ? `${name} wins` : "It's a tie!"}</h2><p>${saved || `<strong class="${code === 1 ? 'up' : ''}">${out.out ? gained(out.out.gain) : ''}</strong> You have ${rank.p.toLocaleString()} in ${t.name}.`}</p>` +
+      (out?.out?.moved ? `<p class="moved">${badge(t)} ${out.out.moved > 0 ? `You're in ${t.name} now!` : `You dropped to ${t.name}.`}</p>` : '') + table([[name, opp.r ? opp.r.split(',').map(Number) : []]]) :
+    `<h2>${g.score.toLocaleString()} points</h2><p>${saved || `Now someone in ${TIERS[g.tier].name} plays the same words. You'll see who won next time you're here.`}</p>` + table([]);
+  verdict = !opp ? 'Done' : code === 1 ? 'Win!' : code === 2 ? 'Lost' : 'Tie';
+  cheering = code === 1;
+  if (code === 1) cheer('ranked ' + g.m, MACHINES[save.machine].party, 150);
+  if (out?.out?.moved > 0) party('works', 'tier ' + g.m);
+  $('main').disabled = !out;
+  $('main').textContent = 'Play again';
+  $('second').textContent = opp || !out || out.lost ? 'Change game' : 'Send to a friend';
+  draw();
+  drawClock();
+}
+const gained = n => n > 0 ? `+${n} points.` : n < 0 ? `${n} points.` : 'No points lost.';
+const shareRanked = () => share(`${location.origin}${location.pathname}#r=${g.m}`, 'Can you beat my ranked Word Slots score?');
+/// A small message, with a list of lines.
+function tell(title, lines) {
+  $('nh').textContent = title;
+  $('newslist').innerHTML = lines.map(x => `<li>${esc(x)}</li>`).join('');
+  if (!document.querySelector('dialog[open]')) $('news').showModal();
+}
+/// Results that came in while you were away.
+function showNews() {
+  if (!rank.news.length || atTitle || phase !== 'home' || document.querySelector('dialog[open]')) return;
+  const news = rank.news;
+  rank.news = [];
+  keep();
+  tell('Ranked results', news.map(x => x.late ? `You ran out of time to finish a game. ${gained(x.gain)}` :
+    `${x.theirs == null ? `${x.name} never finished, so you win!` : `${x.code === 1 ? `You beat ${x.name}` : x.code === 2 ? `${x.name} beat you` : `You tied with ${x.name}`}, ${x.mine.toLocaleString()} to ${x.theirs.toLocaleString()}.`} ${x.code === 3 ? '' : gained(x.gain)}${x.moved > 0 ? ` You're in ${tierOf(x.p).name} now!` : ''}`));
+  if (news.some(x => x.code === 1)) { sound('win'); cheer('news' + Date.now(), MACHINES[save.machine].party, 200); }
+}
+/// Your tier and points on the start screen.
+function drawRank() {
+  const on = save.mode === 'ranked', t = tierOf(rank.p), next = TIERS[t.i + 1], n = rank.waiting.length;
+  $('rankbox').hidden = !on;
+  if (!on) return;
+  $('rankcard').innerHTML = `${badge(t)}<span><b>${t.name}</b>${rank.id ? `${esc(rank.name)}, ${rank.w} ${rank.w === 1 ? 'win' : 'wins'}, ${rank.l} ${rank.l === 1 ? 'loss' : 'losses'}` : 'Win to climb the tiers'}</span><em>${rank.p.toLocaleString()}</em>` +
+    `<div class="bar"><i style="width:${next ? Math.round((rank.p - t.from) / (next.from - t.from) * 100) : 100}%;background:${t.color}"></i></div><small>${next ? `${(next.from - rank.p).toLocaleString()} points to ${next.name}` : 'The top tier'}</small>`;
+  $('rename').hidden = !rank.id;
+  $('about').textContent = linked ? `${linked.x.an} sent you a ranked game.` : n ? `${n} ${n === 1 ? 'game is' : 'games are'} waiting for an opponent.` : 'A win is +100, and a loss is -25.';
+}
+// The leaderboard, one tier at a time.
+let boardOf = 0;
+$('tiers').innerHTML = TIERS.map(t => `<button data-v="${t.i}">${t.name}</button>`).join('');
+$('tiers').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) drawBoard(+v); };
+async function drawBoard(i) {
+  boardOf = i;
+  for (const b of $('tiers').children) b.setAttribute('aria-pressed', +b.dataset.v === i);
+  $('places').innerHTML = '<li class="none">Loading…</li>';
+  const t = TIERS[i];
+  let html;
+  try {
+    const all = (await (await database()).top(t.from, (TIERS[i + 1]?.from ?? 1e9) - 1)).reverse().filter(([id, x]) => x.w + x.l + x.d || id === rank.id);
+    html = all.map(([id, x], n) => `<li class="${id === rank.id ? 'me' : ''}"><b>${n + 1}</b><span>${esc(x.n)}<small>${x.w} won, ${x.l} lost</small></span><em>${x.p.toLocaleString()}</em></li>`).join('') || `<li class="none">Nobody's in ${t.name} yet.</li>`;
+    if (rank.id && tierOf(rank.p).i === i && !all.some(e => e[0] === rank.id)) html += `<li class="me"><b>50+</b><span>${esc(rank.name)}<small>${rank.w} won, ${rank.l} lost</small></span><em>${rank.p.toLocaleString()}</em></li>`;
+  } catch (e) { html = `<li class="none">${denied(e) ? "Ranked isn't open yet." : "Couldn't load it. Check your internet and try again."}</li>`; }
+  if (boardOf === i) $('places').innerHTML = html;
+}
+$('leaders').onclick = () => { $('board').showModal(); drawBoard(tierOf(rank.p).i); };
+// Nicknames. Everyone can see them.
+let named = null;
+const RUDE = /shpx|fuvg|ovgpu|phag|avtt|snttbg|snt$|qvpx|chffl|encvf|erg?neq|uvgyre|anmv|jub?er|fyhg|cbea|crqb|xxx|frk/;
+const rude = name => RUDE.test(name.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/[013457]/g, c => ({0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't'})[c]).replace(/[a-z]/g, c => String.fromCharCode((c.charCodeAt(0) - 84) % 26 + 97)));
+function askName(then) {
+  named = then || null;
+  $('nick').value = rank.name;
+  $('nicknote').textContent = "Everyone can see it on the leaderboard, so don't use your full name.";
+  $('namer').showModal();
+}
+$('rename').onclick = () => askName();
+$('namer').querySelector('form').onsubmit = async e => {
+  e.preventDefault();
+  if (!$('nick').value.trim()) return; // The Enter that opened this can land here too.
+  const name = $('nick').value.trim().replace(/\s+/g, ' '), no = text => { $('nicknote').textContent = text; };
+  if (!/^[A-Za-z0-9][A-Za-z0-9 ]{1,11}$/.test(name)) return no('Use 2 to 12 letters and numbers.');
+  if (rude(name)) return no('Pick a different one.');
+  $('nicksave').disabled = true;
+  const old = {id: rank.id, key: rank.key, name: rank.name};
+  try {
+    const db = await database();
+    if (rank.id) {
+      const me = await db.read('players/' + rank.id);
+      await db.write(signed({[`players/${rank.id}`]: {...me, n: name, t: NOW}}));
+      rank.name = name;
+    } else {
+      Object.assign(rank, {id: randomLetters(20), key: randomLetters(32), name});
+      await db.write(signed({[`keys/${rank.id}`]: rank.key, [`players/${rank.id}`]: {n: name, p: 0, w: 0, l: 0, d: 0, t: NOW}}));
+    }
+    keep();
+    $('namer').close();
+    const then = named;
+    named = null;
+    home();
+    then?.();
+  } catch (x) {
+    Object.assign(rank, old);
+    if (navigator.onLine && !denied(x)) Bugs.log('ranked', "Couldn't save a nickname", x?.message || x);
+    no(denied(x) ? "Ranked isn't open yet. Try again later." : "Couldn't connect. Check your internet and try again.");
+  }
+  $('nicksave').disabled = false;
+};
+/// Opens a ranked game someone sent. You have to be in its tier.
+async function openRanked(m) {
+  history.replaceState(null, '', location.pathname);
+  save.mode = 'ranked';
+  keep();
+  home();
+  try {
+    const x = await (await database()).read('ranked/' + m), t = tierOf(rank.p);
+    if (!x) return tell('No game here', ["That link didn't work. Ask for a new one."]);
+    if (x.a === rank.id) return tell("That's your game", ['Send the link to a friend in your tier.']);
+    if (!x.q) return tell('Too late', ['Someone already played that game.']);
+    if (x.v >= SIZES.length) return tell('Reload first', ['That game needs the newest version. Reload the page and open the link again.']);
+    if (x.t !== t.i) return tell(`A ${TIERS[x.t].name} game`, [`${x.an} is in ${TIERS[x.t].name} and you're in ${t.name}, so this one can't count.`, 'You can still play each other with Friend or Live race.']);
+    linked = {m, x};
+    home();
+  } catch { say("Couldn't connect. Check your internet and try again."); }
+}
+/// Looks for results, but not more than once every 20 seconds.
+let looked = 0;
+function lookRanked() { if (rank.id && (rank.active || rank.waiting.length) && Date.now() - looked > 20000) { looked = Date.now(); settleRanked().catch(() => {}); } }
+addEventListener('online', () => { looked = 0; lookRanked(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lookRanked(); });
+
 // ---- Feedback. It goes out as a text, to whoever sent them the game.
 const KINDS_OF = {bug: ['Bug', 'What happened, and what did you expect?'], idea: ['Idea', 'What would make it better?'], confusing: ['Confusing', "What didn't make sense?"]};
 let telling = 'bug';
@@ -1928,9 +2271,10 @@ setInterval(() => {
 $('sound').checked = save.sound;
 $('sound').onchange = e => { save.sound = e.target.checked; keep(); sound('win'); };
 $('tellno').onclick = () => $('tell').close();
+$('nickno').onclick = () => $('namer').close();
 Bugs.cover = cover;
 document.querySelectorAll('dialog').forEach(d => {
-  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.done:not(#telltext,#cardgo)')) d.close(); });
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.done:not(#telltext,#cardgo,#nicksave)')) d.close(); });
   d.addEventListener('close', cover);
 });
 document.addEventListener('visibilitychange', () => {
@@ -1948,10 +2292,11 @@ pickers();
 if (atTitle) showCover();
 home();
 openHash();
+setTimeout(lookRanked, 1500);
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 16; // Raise this with every change.
+const BUILD = 17; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
