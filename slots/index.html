@@ -1912,6 +1912,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape' && !atTitle) { e.preventDefault(); return openMenu(); }
   if (e.key === 'Enter' && phase !== 'play') {
     if (e.repeat || document.activeElement?.closest('button,a')) return; // A button that's picked out gets the key itself.
+    e.preventDefault(); // Or the same press also answers a card that this one opens.
     if (atTitle && !match) return $('cover').click();
     if (!$('go').hidden && !$('main').disabled) $('main').click();
     return;
@@ -2296,7 +2297,7 @@ setTimeout(lookRanked, 1500);
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 17; // Raise this with every change.
+const BUILD = 18; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
