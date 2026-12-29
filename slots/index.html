@@ -207,6 +207,20 @@ main>*{flex:none}
 #unlock button{min-height:44px;padding:0 16px;border-radius:12px;background:#0d0b09;color:#fff}
 #about{margin:0;text-align:center;color:var(--soft);font-size:18px}
 #note{position:relative;margin:10px 0 0;padding:11px 14px;border-radius:14px;background:var(--gold);color:var(--mainink);font-weight:700;text-align:center}
+/* The 3 quick steps, each with a small set of reels. */
+.steps{list-style:none;margin:0 0 4px;padding:0}
+.steps li{display:flex;align-items:center;gap:14px;padding:10px 12px;margin-bottom:8px;border-radius:16px;background:var(--card);box-shadow:inset 0 1px 0 #ffffff1a;font-size:18px;line-height:1.25}
+.steps strong{display:block;color:var(--gold);font-size:20px}
+.mini{--u:calc(min(100vw,500px)*.4/390);position:relative;flex:none;width:calc(356*var(--u));height:calc(144*var(--u))}
+.mini .drum{position:absolute;left:0;top:0}
+.mini .reels{position:absolute;left:calc(5*var(--u));top:calc(7*var(--u))}
+.mini .reel>*{visibility:visible}
+.mini.over{filter:brightness(.55) saturate(.6)}
+#allrules{width:100%;min-height:44px;color:var(--gold);font-size:18px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#card ul{margin:0 0 4px;padding:0;list-style:none;font-size:19px;line-height:1.3}
+#card li{position:relative;padding:7px 0 7px 24px}
+#card li::before{content:"";position:absolute;left:3px;top:15px;width:9px;height:9px;border-radius:50%;background:var(--metal)}
+#card h2{font:var(--title);font-size:calc(30px*var(--ts,1));line-height:1.2;color:var(--gold)}
 .rules h2{margin:14px 0 6px;font-size:22px;font-weight:700;color:var(--gold)}
 .rules ul{list-style:none;margin:0;padding:0}
 .rules li{display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:6px;border-radius:14px;background:var(--card);box-shadow:inset 0 1px 0 #ffffff1a}
@@ -298,8 +312,19 @@ main>*{flex:none}
   </dialog>
   <dialog id="how" aria-labelledby="hh">
     <h2 id="hh" tabindex="-1" autofocus>How to play</h2>
-    <div class="rules"></div>
+    <ol class="steps">
+      <li><div class="mini"><div class="drum"></div><div class="reels"></div></div><span><strong>Get a letter</strong>You start with the first one. The rest spin.</span></li>
+      <li><div class="mini"><div class="drum"></div><div class="reels"></div></div><span><strong>Fill in the rest</strong>Every letter you add scores points.</span></li>
+      <li><div class="mini over"><div class="drum"></div><div class="reels"></div></div><span><strong>Beat the reels</strong>If they finish the word first, you get 0.</span></li>
+    </ol>
+    <button id="allrules">All the rules</button>
+    <div class="rules" id="rules"></div>
     <button class="done">Got it</button>
+  </dialog>
+  <dialog id="card" aria-labelledby="ch">
+    <h2 id="ch"></h2>
+    <ul id="cardlist"></ul>
+    <button class="done" id="cardgo"></button>
   </dialog>
   <dialog id="tell" aria-labelledby="th">
     <h2 id="th">Send feedback</h2>
@@ -340,11 +365,14 @@ const RULES = `<h2>How it works</h2><ul>
   <li><b>1 to 3</b><span>Words with 4, 4 and 5 letters.</span></li>
   <li><b>Bonus</b><span>A 6-letter word where letters are worth double. Solve 2 of the 3 to unlock it. In a live race you always get it.</span></li></ul>
   <h2>Ways to play</h2><ul>
+  <li><b class="i">Solo</b><span>Play by yourself and beat your best score. Each difficulty keeps its own.</span></li>
   <li><b class="i">Calm</b><span>A Solo choice with no countdown, twice the time and free wrong guesses. It keeps its own best score.</span></li>
   <li><b class="i">Friend</b><span>Text a link. You both get the same game and play when you like.</span></li>
   <li><b class="i">Race</b><span>Play a friend at the same time. The first to solve each word gets the points. Send a reaction between words.</span></li>
   <li><b class="i">Daily</b><span>One game a day, the same for everyone, with one try. Share your score and see who beats it.</span></li>
   <li><b class="i">Missed</b><span>Words you didn't get are saved. Win them back from the Solo screen, up to 4 at a time.</span></li></ul>
+  <h2>Word packs</h2><ul>
+  <li><b class="i">Words</b><span>Regular has everyday words. Music, Movies, Food and Sports stick to one theme. In a friend game or race, you both get the pack picked by whoever starts it.</span></li></ul>
   <h2>Machines</h2><ul>
   <li><b class="i" data-p="lock"></b><span>Points from every game add up. Arena unlocks at 5,000, Runestones at 15,000 and the Vault at 30,000. Your machine only changes your own screen.</span></li></ul>
   <h2>Power-ups</h2><ul>
@@ -391,7 +419,7 @@ fetch('dict.txt?v=1').then(x => { if (!x.ok) throw Error(x.status); return x.tex
 
 // ---- State. `save` is kept between visits, `g` is this game and `r` is this round.
 document.querySelectorAll('.rules').forEach(e => { e.innerHTML = RULES; });
-const save = {best: 0, sound: false, seen: [], total: 0, mode: 'solo', words: 'regular', level: 'normal', pace: 'timed', sent: {}, missed: [], ...stored('slots')};
+const save = {best: 0, sound: false, seen: [], total: 0, mode: 'solo', words: 'regular', level: 'normal', pace: 'timed', sent: {}, missed: [], known: {}, ...stored('slots')};
 save.missed = save.missed.filter(m => PACKS[m.p]?.hints[m.w]);
 save.bests ??= {normal: save.best};
 if (!PACKS[save.words]) save.words = 'regular';
@@ -800,14 +828,56 @@ function showCover() {
 }
 $('cover').onclick = () => { if (!atTitle || match) return; atTitle = false; sound('power'); home(); teach(); };
 /// Opens the rules once, for anyone who hasn't played before.
+/// The 3 quick steps for someone new, and then a card about the kind of game a link opened.
 function teach() {
-  if (save.taught || atTitle) return;
-  save.taught = true;
-  keep();
-  if (save.seen.length || save.total) return;
-  openRules();
+  if (atTitle || document.querySelector('dialog[open]')) return;
+  if (!save.taught) {
+    save.taught = true;
+    keep();
+    if (!save.seen.length && !save.total) return openRules(true);
+  }
+  if (match?.game && !match.problem && !save.known[match.kind]) showCard(match.kind);
 }
-function openRules() { $('how').showModal(); $('how').scrollTop = 0; cover(); }
+/// Shows the quick steps, with all the rules under them unless it's `short`.
+function openRules(short) {
+  document.querySelectorAll('.mini').forEach((e, step) => {
+    const reels = e.querySelector('.reels');
+    dress(reels, e.querySelector('.drum'), 4);
+    reels.innerHTML = [...'word'].map((c, i) => {
+      if (i <= step || step === 2) return `<span class="reel land${step === 1 && i ? ' mine' : ''}" style="--i:${i}">${glyph(c)}</span>`;
+      const list = shuffle([...ABC]);
+      return `<span class="reel spin" style="--i:${i}"><span class="strip" style="--c:26;--t:${2.4 + i * .3}s">${(still() ? ['?'] : [...list, list[0]]).map(glyph).join('')}</span></span>`;
+    }).join('');
+  });
+  $('rules').hidden = short === true;
+  $('allrules').hidden = short !== true;
+  $('how').showModal();
+  $('how').scrollTop = 0;
+  cover();
+}
+$('allrules').onclick = () => { $('rules').hidden = false; $('allrules').hidden = true; $('rules').scrollIntoView({behavior: still() ? 'auto' : 'smooth'}); };
+$('how').addEventListener('close', () => { document.querySelectorAll('.mini .reels').forEach(e => { e.innerHTML = ''; }); if (match) teach(); });
+// A card about each kind of game, the first time you play it.
+const CARDS = {
+  solo: ['Solo', '3 words, plus a bonus round if you solve 2 of them.', 'The clock is running, and the reels stop one at a time.', 'Your points add up to unlock new machines.'],
+  calm: ['Calm', 'No countdown, and twice the time.', 'Wrong guesses are free.', 'You still have to finish the word yourself to score.'],
+  friend: ['Play a friend', 'Text a link, and you both get the same words.', "Play whenever you like. You don't have to be on together.", 'The higher score wins.'],
+  race: ['Live race', 'You both play the same word at the same time.', 'Whoever solves it first gets the points.', "Tap Ready to start. There's no pausing."],
+  daily: ['Daily Challenge', 'One game a day, the same for everyone.', 'You only get one try.', 'Share your score and see who beats it.'],
+};
+let cardThen = null;
+/// Shows a card. With `then`, its button goes on to that.
+function showCard(kind, then) {
+  const [name, ...lines] = CARDS[kind];
+  save.known[kind] = 1;
+  keep();
+  cardThen = then || null;
+  $('ch').textContent = name;
+  $('cardlist').innerHTML = lines.map(x => `<li>${x}</li>`).join('');
+  $('cardgo').textContent = then ? $('main').textContent : 'Got it';
+  $('card').showModal();
+}
+$('cardgo').onclick = () => { $('card').close(); const then = cardThen; cardThen = null; then?.(); };
 /// The settings a new game would get. The Daily Challenge is the same for everyone, so its settings are fixed.
 const chosen = () => save.mode === 'daily' ? {words: 'regular', level: 'normal'} : {words: save.words, level: save.level};
 const describe = o => `${PACKS[o.words].name} words, ${LEVELS[o.level].name}`;
@@ -876,6 +946,8 @@ function playMissed() {
 $('missed').onclick = playMissed;
 function begun() {
   if (match) return match.kind === 'daily' ? playDaily(match.date) : match.resume ? resume() : (makeGame(matchGame()), nextRound());
+  const kind = save.mode === 'solo' && save.pace === 'calm' ? 'calm' : save.mode;
+  if (!save.known[kind] && !(kind === 'daily' && stored(PLAYS)?.some(p => p.id === 'daily.' + today()))) return showCard(kind, begun);
   if (save.mode === 'daily') return playDaily(today());
   if (save.mode === 'solo') { makeGame({kind: 'solo', ...chosen(), calm: save.pace === 'calm'}); return nextRound(); }
   startMatch(save.mode);
@@ -1786,7 +1858,7 @@ $('sound').onchange = e => { save.sound = e.target.checked; keep(); sound('win')
 $('tellno').onclick = () => $('tell').close();
 Bugs.cover = cover;
 document.querySelectorAll('dialog').forEach(d => {
-  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.done:not(#telltext)')) d.close(); });
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.done:not(#telltext,#cardgo)')) d.close(); });
   d.addEventListener('close', cover);
 });
 document.addEventListener('visibilitychange', () => {
@@ -1807,7 +1879,7 @@ openHash();
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 13; // Raise this with every change.
+const BUILD = 14; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
