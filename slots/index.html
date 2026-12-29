@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#070605">
 <link rel="icon" href="icon.png?v=2">
 <link rel="apple-touch-icon" href="icon.png?v=2">
+<script src="bugs.js?v=1"></script>
 <link rel="stylesheet" href="../ui.css?v=7">
 <script src="../ui.js?v=7"></script>
 <script src="words.js?v=2"></script>
@@ -196,6 +197,10 @@ main>*{flex:none}
 #machines img{display:block;width:100%;aspect-ratio:1;border-radius:11px;margin-bottom:5px}
 #machines .locked img{filter:brightness(.42) saturate(.5)}
 #machines svg.i{position:absolute;left:50%;top:calc(50% - 12px);width:26px;height:26px;margin:-13px;color:#fff}
+#tellend{display:block;margin:4px auto 0;min-height:44px;padding:0 16px;color:var(--soft);font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#tell textarea{display:block;width:100%;height:112px;margin:0 0 6px;padding:12px 14px;border:0;border-radius:14px;resize:none;background:#14110e;color:#fff;font-family:inherit;font-size:18px;line-height:1.35;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 47%,#0000)}
+#tell p,#oops p{margin:0 0 12px;color:var(--soft);font-size:17px;line-height:1.35}
+#tell .item,#oops .item{justify-content:center;margin:8px 0 0}
 #unlock{position:relative;z-index:1;display:flex;align-items:center;gap:12px;margin:8px 20px 0;padding:8px 12px;border-radius:14px;background:var(--metal);color:var(--mainink);font-weight:700;text-align:left}
 #unlock img{width:52px;height:52px;border-radius:10px}
 #unlock span{flex:1}
@@ -277,6 +282,7 @@ main>*{flex:none}
   <div class="keys" id="keys"></div>
   <div id="panel"></div>
   <div id="unlock" hidden></div>
+  <button id="tellend" hidden>Send feedback</button>
   <div class="go" id="go"><div id="react" role="group" aria-label="Send a reaction" hidden></div><button id="main"></button><button id="second" class="b2"></button><div id="msg" role="status"></div></div>
   <dialog id="menu" aria-labelledby="mh">
     <h2 id="mh">Menu</h2>
@@ -284,6 +290,7 @@ main>*{flex:none}
     <button class="item" id="leave"></button>
     <button class="item" id="friend">Back to your friend game</button>
     <button class="item" id="help">How to play</button>
+    <button class="item" id="telling">Send feedback</button>
     <label class="item">Sound <input type="checkbox" id="sound"></label>
     <a class="item" href="../">Play Tic Tac Toe</a>
     <a class="item" href="../four/">Play Four in a Row</a>
@@ -293,6 +300,14 @@ main>*{flex:none}
     <h2 id="hh" tabindex="-1" autofocus>How to play</h2>
     <div class="rules"></div>
     <button class="done">Got it</button>
+  </dialog>
+  <dialog id="tell" aria-labelledby="th">
+    <h2 id="th">Send feedback</h2>
+    <div class="seg" id="kinds" role="group" aria-label="Kind"></div>
+    <textarea id="words" maxlength="600" aria-label="Your feedback"></textarea>
+    <p id="tellnote"></p>
+    <button class="done" id="telltext">Text it</button>
+    <button class="item" id="tellno">Cancel</button>
   </dialog>
 </main>
 <script>
@@ -340,7 +355,8 @@ const RULES = `<h2>How it works</h2><ul>
   <li><b class="i" data-p="slow"></b><span><strong>Slow</strong> cuts each reel to 3 letters for 5 seconds.</span></li>
   <li><b class="i" data-p="vowels"></b><span><strong>Vowels</strong> stops every reel with A, E, I, O or U.</span></li>
   <li><b class="i" data-p="shield"></b><span><strong>Shield</strong> makes your next wrong guess free.</span></li>
-  <li><b class="i" data-p="steal"></b><span><strong>Steal</strong> takes 3 seconds off your friend's next round. Live races only.</span></li></ul>`;
+  <li><b class="i" data-p="steal"></b><span><strong>Steal</strong> takes 3 seconds off your friend's next round. Live races only.</span></li></ul>
+  <p>If the game breaks, it saves a bug report with your phone type and the screen you were on. No names or messages.</p>`;
 Object.assign(PATHS, {
   pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/>',
   freeze: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
@@ -371,7 +387,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Every real word of 4 to 6 letters, for telling a fair guess from a wrong one.
 let dictionary = null;
-fetch('dict.txt?v=1').then(x => x.ok ? x.text() : '').then(x => { if (x) dictionary = new Set(x.split(' ')); }).catch(() => {});
+fetch('dict.txt?v=1').then(x => { if (!x.ok) throw Error(x.status); return x.text(); }).then(x => { dictionary = new Set(x.split(' ')); }).catch(e => { if (navigator.onLine) Bugs.log('file', "The word list didn't load", e.message); });
 
 // ---- State. `save` is kept between visits, `g` is this game and `r` is this round.
 document.querySelectorAll('.rules').forEach(e => { e.innerHTML = RULES; });
@@ -399,7 +415,7 @@ function skin() {
 }
 let g = null, r = null;
 let phase = 'home'; // home, play, result or end. Live races add lobby, count, sent and out.
-const covered = () => $('menu').open || $('how').open || document.hidden;
+const covered = () => !!document.querySelector('dialog[open]') || document.hidden;
 const racing = () => g?.kind === 'race';
 /// A live race can't stop for one player, so only its letters are covered.
 const paused = () => covered() && !racing();
@@ -473,6 +489,7 @@ function plan() {
 // ---- The clock
 let before = 0, ticked = 0;
 function tick(now) {
+  requestAnimationFrame(tick); // First, so one bad frame can't freeze the game.
   // A race runs on real time, even if this page was out of sight for a while.
   const dt = racing() ? now - before : Math.min(250, now - before);
   before = now;
@@ -495,7 +512,6 @@ function tick(now) {
     }
   }
   if (phase === 'play') drawClock();
-  requestAnimationFrame(tick);
 }
 /// Takes time off the clock, and stops any reels that are due.
 function spend(ms) {
@@ -963,7 +979,7 @@ async function join(id, side, game) {
     const db = mine.db = await database();
     if (match !== mine) return;
     mine.stop.push(db.offset(ms => { mine.offset = ms; }));
-    if (game) db.create(id, game).catch(() => gone("Couldn't start the game. Check your internet and try again."));
+    if (game) db.create(id, game).catch(e => { Bugs.log('online', "Couldn't start a game", e?.message); gone("Couldn't start the game. Check your internet and try again."); });
     mine.stop.push(db.watch(id, now => {
       if (match !== mine) return;
       if (!now) return gone("That link didn't work. Ask for a new one.");
@@ -986,8 +1002,8 @@ async function join(id, side, game) {
       else if (phase === 'end') showMatch();
       else draw();
       send();
-    }, () => gone("That game can't be opened.")));
-  } catch { gone("Couldn't connect. Check your internet and try again."); }
+    }, e => { Bugs.log('online', "A game couldn't be opened", e?.message); gone("That game can't be opened."); }));
+  } catch (e) { if (navigator.onLine) Bugs.log('online', "Couldn't connect", e?.stack || e); gone("Couldn't connect. Check your internet and try again."); }
 }
 /// Gets a game with a friend, or its rematch, ready to play, picking up where this phone left off.
 function begin(n) {
@@ -1022,7 +1038,7 @@ async function send() {
   try {
     await mine.db.change(mine.id, now => (mine.kind === 'daily' || now.n === mine.n) && !now['p' + mine.role] ? {...now, ['p' + mine.role]: text} : undefined);
     sent = true;
-  } catch {}
+  } catch (e) { if ((mine.failed = (mine.failed || 0) + 1) === 3 && navigator.onLine) Bugs.log('online', "A score won't send", e?.message); }
   mine.sending = false;
   if (!sent) setTimeout(() => { if (match === mine) send(); }, 3000);
 }
@@ -1178,6 +1194,7 @@ function writeRace(now, s) {
 /// With `late`, a round that just closed still counts, until the next one starts.
 async function changeRace(fn, late) {
   const mine = match, {n} = mine, round = mine.race.res.length;
+  let bad;
   for (let tries = 0; tries < 30 && match === mine; tries++) {
     try {
       return await mine.db.change(mine.id, now => {
@@ -1185,8 +1202,9 @@ async function changeRace(fn, late) {
         const open = s.res.length === round || late && s.res.length === round + 1 && !s.start;
         return now.n === n && open && fn(s, round) !== false ? writeRace(now, s) : undefined;
       });
-    } catch { await new Promise(done => setTimeout(done, 700)); }
+    } catch (e) { bad = e; await new Promise(done => setTimeout(done, 700)); }
   }
+  if (match === mine && navigator.onLine) Bugs.log('online', "A race change won't save", bad?.message);
 }
 const close = (s, entry) => { s.res.push(entry); s.start = 0; s.ready = {x: 0, o: 0}; s.out = {x: 0, o: 0}; s.now = {x: 0, o: 0}; };
 // Between rounds, each screen says it's still here every few seconds, and a round only starts when both are.
@@ -1549,6 +1567,8 @@ function draw() {
     $('unlock').dataset.v = prize;
     $('unlock').innerHTML = `<img src="${art('thumb', prize)}" alt=""><span>You unlocked ${MACHINES[prize].name}!</span><button>Use it</button>`;
   }
+  $('tellend').hidden = !ended;
+  if (g) Bugs.step(`${g.kind} ${phase} ${g.round + 1}`); else Bugs.step(`${match ? match.kind || 'link' : save.mode} ${phase}`);
   $('second').hidden = phase === 'result' || waiting && match.together || start && !!match?.problem;
   $('powers').hidden = !typing;
   $('react').hidden = !racing() || !(phase === 'result' || waiting && match.together || ended && match.n === match.game.n);
@@ -1721,14 +1741,56 @@ $('new').onclick = () => { $('menu').close(); makeGame({kind: 'solo', words: g.w
 $('leave').onclick = () => { $('menu').close(); goHome(); };
 $('friend').onclick = () => { $('menu').close(); leaveDay(); phase = 'home'; join(save.match); };
 $('help').onclick = () => { openRules(); $('menu').close(); };
+// ---- Feedback. It goes out as a text, to whoever sent them the game.
+const KINDS_OF = {bug: ['Bug', 'What happened, and what did you expect?'], idea: ['Idea', 'What would make it better?'], confusing: ['Confusing', "What didn't make sense?"]};
+let telling = 'bug';
+$('kinds').innerHTML = Object.entries(KINDS_OF).map(([k, [name]]) => `<button data-v="${k}">${name}</button>`).join('');
+function drawTell() {
+  for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.v === telling);
+  $('words').placeholder = KINDS_OF[telling][1];
+}
+$('kinds').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { telling = v; drawTell(); } };
+function openTell() {
+  $('tellnote').textContent = 'Text it to the person who sent you the game. Your phone type and game version are added for you.';
+  drawTell();
+  $('tell').showModal();
+  cover();
+}
+$('telling').onclick = () => { openTell(); $('menu').close(); };
+$('tellend').onclick = Bugs.tell = openTell;
+$('telltext').onclick = async () => {
+  const words = $('words').value.trim(), {v, s} = Bugs.here();
+  if (!words) { $('tellnote').textContent = 'Type something first.'; return $('words').focus(); }
+  const text = `Word Slots ${telling === 'confusing' ? 'is confusing' : telling}: ${words}\n\n(Version ${v}, ${Bugs.phone()}, ${s}${Bugs.last ? `, last error: ${Bugs.last}` : ''})`;
+  const sent = () => { $('words').value = ''; $('tell').close(); };
+  if (matchMedia('(pointer: coarse)').matches && navigator.share) return navigator.share({text}).then(sent, () => {});
+  try { await navigator.clipboard.writeText(text); sent(); say('Copied. Paste it in a text.'); } catch { prompt('Copy this and send it:', text); }
+};
+/// What a bug report says about the screen.
+Bugs.where = () => ({v: BUILD, s: g ? `${g.kind}${g.calm ? ' calm' : ''} ${g.words} ${g.level}, ${phase}, round ${g.round + 1}` : `${match ? match.kind || 'link' : save.mode}, ${phase}`});
+// Looks out for a game that's stuck: the same trouble for 4 checks in a row, with the page in view.
+let trouble = '', times = 0;
+setInterval(() => {
+  const s = match?.race, now = document.hidden || !navigator.onLine ? '' :
+    phase === 'play' && performance.now() - before > 4000 ? 'The clock stopped' :
+    racing() && phase === 'sent' ? "A race never said who was first" :
+    racing() && phase === 'count' ? "A race's countdown got stuck" :
+    phase === 'lobby' && match?.want && s && here(s, other(match.role)) && s.ready[other(match.role)] ? "A race didn't start with both players ready" :
+    match && !match.game && !match.problem ? "A game never opened" : '';
+  times = now && now === trouble ? times + 1 : 0;
+  trouble = now;
+  if (times === 4) Bugs.log('stuck', now);
+}, 4000);
 $('sound').checked = save.sound;
 $('sound').onchange = e => { save.sound = e.target.checked; keep(); sound('win'); };
+$('tellno').onclick = () => $('tell').close();
+Bugs.cover = cover;
 document.querySelectorAll('dialog').forEach(d => {
-  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.done')) d.close(); });
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.done:not(#telltext)')) d.close(); });
   d.addEventListener('close', cover);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && phase === 'play' && !racing() && !$('how').open) openMenu(); else cover();
+  if (document.hidden && phase === 'play' && !racing() && !document.querySelector('dialog[open]')) openMenu(); else cover();
   // Phones cut the connection while you're in Messages, so start a new one on the way back.
   if (document.hidden) gone = Date.now(); else if (Date.now() - gone > 2000) reconnect();
   if (document.hidden) stepAway();
@@ -1745,7 +1807,7 @@ openHash();
 requestAnimationFrame(now => { before = now; tick(now); });
 
 // ---- Updates. Phones keep old copies of a page, so check for a newer one and load it.
-const BUILD = 12; // Raise this with every change.
+const BUILD = 13; // Raise this with every change.
 let checked = 0;
 async function update() {
   if (Date.now() - checked < 60000) return;
@@ -1761,6 +1823,7 @@ async function update() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
 update();
+Bugs.ready = true;
 </script>
 </body>
 </html>
